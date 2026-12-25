@@ -1,0 +1,31 @@
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: hr
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?}
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "hr"]
+      interval: 3s
+      retries: 20
+
+  app:
+    build: ../../app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SITE_NAME: Portail RH (site local)
+      DATABASE_URL: postgresql://hr:${DB_PASSWORD:?}@db/hr
+      SECRET_KEY: ${SECRET_KEY:?}
+      APP_USER: ${APP_USER:?}
+      APP_PASSWORD: ${APP_PASSWORD:?}
+    ports:
+      - "80:8000"
+
+volumes:
+  db:

@@ -15,7 +15,7 @@ Seven sprints. One week each is a placeholder until the deadline is known. A spr
 - [x] Keep lab VMs in `X:\PFA\vms` (existing VMs stay where they are)
 - [x] Install Terraform
 - [x] Create two test VMs and check their speed: results in [environment.md](environment.md)
-- [ ] Check the AWS plan type and create a budget alert (code ready, needs `aws login`)
+- [x] Check the AWS plan type and create a budget alert: Free plan, $100 of credits, ends 26 May 2027
 - [x] Collect a starting list of sources: [sources.md](sources.md)
 
 **Done when:** two VMs run together smoothly; Terraform can read the AWS project; the supervisor has agreed to the scope.
@@ -30,9 +30,10 @@ Seven sprints. One week each is a placeholder until the deadline is known. A spr
 
 - [ ] Install pfSense with one WAN and three internal interfaces (users, servers, admin)
 - [ ] Set up addressing, DHCP and DNS
-- [ ] Create the client, Kali and server VMs
-- [ ] Deploy the internal app with Docker Compose, using fake data only
+- [x] Create the client, Kali and server VMs: see [local-site.md](local-site.md)
+- [x] Deploy the internal app with Docker Compose, using fake data only
 - [ ] Allow all traffic between zones (this is the BEFORE state)
+- [ ] Unplug adapter 1 of every VM so that all traffic goes through pfSense
 - [ ] Export the pfSense configuration and snapshot every VM
 
 **Done when:** each VM gets an address in the right zone; the client opens the internal app; a snapshot restores correctly.
@@ -62,6 +63,7 @@ Seven sprints. One week each is a placeholder until the deadline is known. A spr
 
 **Goal:** record how the unprotected network behaves. These results cannot be recreated later without rolling back, so do not start Sprint 5 without them.
 
+- [ ] Decide where Wazuh runs: it has to cope with 1 CPU on this PC, otherwise host it on AWS
 - [ ] Install Wazuh, with agents on the server and both cloud instances
 - [ ] Send pfSense logs to Wazuh
 - [ ] Synchronise the clocks of all machines, otherwise detection times are meaningless

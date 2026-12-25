@@ -14,6 +14,15 @@ Measured on 25 December 2026 with two Debian 13 VMs (1 vCPU, 1 GB RAM each). The
 ## What it means
 
 - **VirtualBox runs in fallback mode.** Windows' hypervisor is active, so VirtualBox goes through it (`AMD-V is not available` in the VM log). The speeds above are still sufficient, so Windows' security features stay on.
+- **Use 1 CPU per VM.** With 2 CPUs, the server VM froze under load, once for 310 seconds. In a 60-second load test (`local/scripts/stability-test.sh`):
+
+  | CPUs | Real time | Freezes |
+  |---|---|---|
+  | 2 | more than 170 s (stopped) | 1 |
+  | 1, server alone | 64 s | 0 |
+  | 1, with the client and Kali running | 64 s | 0 |
+
+- **Windows sleeps after 15 minutes when plugged in, 10 on battery.** Turn this off before long measurements.
 - **Performance results are relative.** Compare BEFORE and AFTER on this same PC; do not present them as production figures.
 - **RAM is the main constraint.** The full lab needs 12 GB, and only about 7 GB was free with everyday applications open. Close the browser, games and Docker before starting it. The full 12 GB load has not been tested yet.
 
@@ -25,12 +34,12 @@ Everything is stored in the project folder on `X:` and ignored by Git.
 |---|---|
 | Terraform 1.17.3 | `tools/terraform/terraform.exe` |
 | Python environment | `tools/venv/` |
-| Debian 13 base disk | `vms/base/debian-13.vdi` |
+| Debian 13 and Kali 2026.4 base disks | `vms/base/` |
 | Lab SSH key (never share it) | `secrets/lab_ed25519` |
 
 ```powershell
 # Create a VM
-.\local\scripts\new-vm.ps1 -Name pfa-server -MemoryMB 3072 -InternalNet pfa-servers -Address 10.10.20.10/24 -SshPort 2203
+.\local\scripts\new-vm.ps1 -Name pfa-server -MemoryMB 3072 -Zone servers -Address 10.10.20.10/24 -SshPort 2203
 ```
 
 ```bash

@@ -20,3 +20,5 @@ id_*
 !*.tfvars.example
 *.tfplan
 crash*.log
+__pycache__/
+.pytest_cache/
