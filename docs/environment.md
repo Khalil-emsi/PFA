@@ -1,0 +1,39 @@
+# Lab environment
+
+Measured on 25 December 2026 with two Debian 13 VMs (1 vCPU, 1 GB RAM each). The VMs were deleted afterwards; `local/scripts/new-vm.ps1` recreates them.
+
+**PC:** Ryzen 5 5600H (6 cores, 12 threads), 20 GB RAM, Windows 11, VirtualBox 7.2.2
+
+| Test | Result |
+|---|---|
+| VM to VM throughput (3 runs of 5 s) | 851, 891, 875 Mbit/s |
+| VM to VM latency (50 pings) | 1.05 ms average, no loss |
+| CPU, one VM / both VMs at once | 1587 / about 1326 events/s each (-16%) |
+| Disk on `X:`, write / read | 491 / 892 MB/s |
+
+## What it means
+
+- **VirtualBox runs in fallback mode.** Windows' hypervisor is active, so VirtualBox goes through it (`AMD-V is not available` in the VM log). The speeds above are still sufficient, so Windows' security features stay on.
+- **Performance results are relative.** Compare BEFORE and AFTER on this same PC; do not present them as production figures.
+- **RAM is the main constraint.** The full lab needs 12 GB, and only about 7 GB was free with everyday applications open. Close the browser, games and Docker before starting it. The full 12 GB load has not been tested yet.
+
+## Tools
+
+Everything is stored in the project folder on `X:` and ignored by Git.
+
+| Item | Location |
+|---|---|
+| Terraform 1.17.3 | `tools/terraform/terraform.exe` |
+| Python environment | `tools/venv/` |
+| Debian 13 base disk | `vms/base/debian-13.vdi` |
+| Lab SSH key (never share it) | `secrets/lab_ed25519` |
+
+```powershell
+# Create a VM
+.\local\scripts\new-vm.ps1 -Name pfa-server -MemoryMB 3072 -InternalNet pfa-servers -Address 10.10.20.10/24 -SshPort 2203
+```
+
+```bash
+# Run a command in it, from Git Bash
+bash local/scripts/lab-ssh.sh 2203 hostname
+```

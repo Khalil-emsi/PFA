@@ -1,0 +1,22 @@
+# Large or machine-specific
+/downloads/
+/tools/
+/vms/
+
+# Secrets
+.env
+*.env
+!*.env.example
+*.pem
+*.key
+id_*
+/secrets/
+
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+*.tfplan
+crash*.log
