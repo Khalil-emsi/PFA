@@ -1,6 +1,6 @@
 # Sprint plan
 
-Design: [design.md](design.md)
+Design: [design.md](design.md). Current position: [resume.md](resume.md)
 
 Seven sprints. One week each is a placeholder until the deadline is known. A sprint is finished only when every "Done when" item has been demonstrated. Write the matching report section during the sprint, while the screenshots and results are fresh.
 
@@ -47,10 +47,10 @@ Seven sprints. One week each is a placeholder until the deadline is known. A spr
 **Goal:** both sites communicate through an encrypted tunnel.
 
 - [x] Write the Terraform code: VPC, public and private subnets, routes, security groups, two instances: see [cloud-site.md](cloud-site.md)
-- [ ] Configure the gateway: WireGuard and NAT
-- [ ] Deploy the web app and PostgreSQL in the private subnet, using fake data only
-- [ ] Connect pfSense to the gateway with WireGuard
-- [ ] Allow all traffic arriving through the tunnel (BEFORE state)
+- [x] Configure the gateway: WireGuard and NAT
+- [x] Deploy the web app and PostgreSQL in the private subnet, using fake data only
+- [x] Connect pfSense to the gateway with WireGuard
+- [x] Allow all traffic arriving through the tunnel (BEFORE state)
 - [ ] Capture traffic on the WAN side to prove it is encrypted
 
 **Done when:** the client opens the cloud app through the tunnel; the private instance has no public IP; an external scan finds no open TCP port; `terraform destroy` followed by `apply` rebuilds the cloud site.

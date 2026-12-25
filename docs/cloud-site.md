@@ -47,6 +47,9 @@ From Git Bash, at the project root, after `aws login --profile aws-toolkit`:
 ```bash
 bash local/scripts/cloud.sh plan      # preview only
 bash local/scripts/cloud.sh up        # create
+bash local/pfsense/apply.sh           # connect the tunnel (the lab must be running)
+bash local/scripts/cloud.sh deploy    # install the app
+bash local/scripts/cloud-ssh.sh app 'hostname'
 bash local/scripts/cloud.sh status
 bash local/scripts/cloud.sh down      # delete everything at the end of a session
 ```

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Usage: cloud.sh plan|up|down|status
+# Usage: cloud.sh plan|up|deploy|down|status
 #   plan:   show what would be created, without creating anything
 #   up:     create the cloud site (uses AWS credits until "down")
+#   deploy: install the application, once local/pfsense/apply.sh has connected the tunnel
 #   down:   delete the whole cloud site; the budget alert stays
 #   status: list what currently exists
 set -euo pipefail
@@ -31,11 +32,15 @@ cd "$root/terraform/site"
 
 case "${1:-}" in
   plan) "$tf" plan -input=false -no-color ;;
-  up)   "$tf" apply -input=false -no-color ${2:+"$2"} ;;
-  down) "$tf" destroy -input=false -no-color ${2:+"$2"} ;;
+  up)   rm -f "$root/secrets/known_hosts_cloud"; "$tf" apply -input=false -no-color ${2:+"$2"} ;;
+  down) rm -f "$root/secrets/known_hosts_cloud"; "$tf" destroy -input=false -no-color ${2:+"$2"} ;;
+  deploy)
+    cd "$root"
+    tar -cf - --exclude=__pycache__ app cloud/app local/server/setup.sh | bash local/scripts/cloud-ssh.sh app 'cloud-init status --wait >/dev/null; mkdir -p pfa && tar -xf - -C pfa'
+    bash local/scripts/cloud-ssh.sh app 'sudo bash pfa/local/server/setup.sh "$PWD/pfa/cloud/app" 2>&1 | tail -5' ;;
   status)
     "$tf" state list 2>/dev/null | grep -v '^data' || echo "nothing exists in the cloud"
     aws ec2 describe-instances --profile $profile --region eu-north-1 --filters Name=tag:Project,Values=pfa-zero-trust \
       --query 'Reservations[].Instances[].[Tags[?Key==`Name`]|[0].Value,InstanceType,State.Name]' --output text ;;
-  *) sed -n 2,6p "$0"; exit 1 ;;
+  *) sed -n 2,7p "$0"; exit 1 ;;
 esac

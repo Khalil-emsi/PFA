@@ -49,6 +49,7 @@ To reinstall from scratch: create the VM with `new-pfsense.ps1`, give the instal
 |---|---|
 | `installed` | Server, client and Kali before pfSense |
 | `before-local` | Complete local site in the BEFORE state |
+| `savepoint-sprint3` | Same, with the cloud tunnel configured on pfSense |
 
 ## HR application
 
