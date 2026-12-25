@@ -28,13 +28,13 @@ Seven sprints. One week each is a placeholder until the deadline is known. A spr
 
 **Goal:** a working three-zone network in the BEFORE state.
 
-- [ ] Install pfSense with one WAN and three internal interfaces (users, servers, admin)
-- [ ] Set up addressing, DHCP and DNS
+- [x] Install pfSense with one WAN and three internal interfaces (users, servers, admin)
+- [x] Set up addressing, DHCP and DNS
 - [x] Create the client, Kali and server VMs: see [local-site.md](local-site.md)
 - [x] Deploy the internal app with Docker Compose, using fake data only
-- [ ] Allow all traffic between zones (this is the BEFORE state)
-- [ ] Unplug adapter 1 of every VM so that all traffic goes through pfSense
-- [ ] Export the pfSense configuration and snapshot every VM
+- [x] Allow all traffic between zones (this is the BEFORE state)
+- [x] Unplug adapter 1 of every VM so that all traffic goes through pfSense
+- [x] Export the pfSense configuration and snapshot every VM
 
 **Done when:** each VM gets an address in the right zone; the client opens the internal app; a snapshot restores correctly.
 

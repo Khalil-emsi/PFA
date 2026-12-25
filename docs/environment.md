@@ -22,9 +22,17 @@ Measured on 25 December 2026 with two Debian 13 VMs (1 vCPU, 1 GB RAM each). The
   | 1, server alone | 64 s | 0 |
   | 1, with the client and Kali running | 64 s | 0 |
 
-- **Windows sleeps after 15 minutes when plugged in, 10 on battery.** Turn this off before long measurements.
+- **Windows sleeps after 1 hour when plugged in, 10 minutes on battery.** Turn this off before long measurements.
+- **pfSense forwards about 23 Mbit/s** between zones (client to server, 3 runs of 5 s: 23.1, 24.0, 23.8; no lost packets). This is a limit of VirtualBox's fallback mode. Adapter types compared:
+
+  | pfSense adapters | Throughput | Retransmissions per run |
+  |---|---|---|
+  | virtio | about 2 Mbit/s | over 140 |
+  | Intel 82540EM (chosen) | about 23 Mbit/s | 0 |
+
+  Turning off Windows' hypervisor would probably raise this, but it also disables Windows security features, WSL and Docker.
 - **Performance results are relative.** Compare BEFORE and AFTER on this same PC; do not present them as production figures.
-- **RAM is the main constraint.** The full lab needs 12 GB, and only about 7 GB was free with everyday applications open. Close the browser, games and Docker before starting it. The full 12 GB load has not been tested yet.
+- **RAM is the main constraint.** The full lab needs 13 GB. With pfSense, server, client and Kali running (8 GB assigned), 6.1 GB was still free on 25 December; Wazuh will need 5 GB more. Close the browser, games and Docker before starting it. The full load, with Wazuh, has not been tested yet.
 
 ## Tools
 

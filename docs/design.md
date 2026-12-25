@@ -44,12 +44,12 @@ The PC has 20 GB of RAM, so this budget is tight.
 
 | VM | RAM | Zone |
 |---|---|---|
-| pfSense | 1 GB | all |
+| pfSense | 2 GB | all |
 | Light Linux client | 1 GB | users |
 | Kali | 2 GB | users |
 | Server (Keycloak, internal app, in Docker) | 3 GB | servers |
 | Wazuh, all-in-one | 5 GB | admin |
-| **Total** | **12 GB** | |
+| **Total** | **13 GB** | |
 
 VM disks go on `X:` (252 GB free), not `C:` (16 GB free).
 
