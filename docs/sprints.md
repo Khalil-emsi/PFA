@@ -10,7 +10,7 @@ Seven sprints. One week each is a placeholder until the deadline is known. A spr
 
 **Goal:** scope approved, tools ready, PC proven able to run the lab.
 
-- [ ] Get the supervisor's approval of the title, scope and research question (send [note-encadrant.md](note-encadrant.md))
+- Set aside for now: supervisor's approval ([note-encadrant.md](note-encadrant.md))
 - [x] Create the Git repository: `terraform/`, `local/`, `attacks/`, `results/`, `docs/`; ignore secrets, keys and Terraform state
 - [x] Keep lab VMs in `X:\PFA\vms` (existing VMs stay where they are)
 - [x] Install Terraform
@@ -18,7 +18,7 @@ Seven sprints. One week each is a placeholder until the deadline is known. A spr
 - [x] Check the AWS plan type and create a budget alert: Free plan, $100 of credits, ends 26 May 2027
 - [x] Collect a starting list of sources: [sources.md](sources.md)
 
-**Done when:** two VMs run together smoothly; Terraform can read the AWS project; the supervisor has agreed to the scope.
+**Done when:** two VMs run together smoothly; Terraform can read the AWS project.
 
 **Report:** introduction, problem statement, state of the art.
 
@@ -46,7 +46,7 @@ Seven sprints. One week each is a placeholder until the deadline is known. A spr
 
 **Goal:** both sites communicate through an encrypted tunnel.
 
-- [ ] Write the Terraform code: VPC, public and private subnets, routes, security groups, two instances
+- [x] Write the Terraform code: VPC, public and private subnets, routes, security groups, two instances: see [cloud-site.md](cloud-site.md)
 - [ ] Configure the gateway: WireGuard and NAT
 - [ ] Deploy the web app and PostgreSQL in the private subnet, using fake data only
 - [ ] Connect pfSense to the gateway with WireGuard

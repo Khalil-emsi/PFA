@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Run on pfa-server as root. Installs Docker, starts the app and applies the BEFORE state.
+# Usage: setup.sh [folder containing compose.yaml and .env]   (as root, on either site's app server)
+# Installs Docker, starts the app and applies the BEFORE state.
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "${1:-$(dirname "$0")}"
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq

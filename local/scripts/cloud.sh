@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Usage: cloud.sh plan|up|down|status
+#   plan:   show what would be created, without creating anything
+#   up:     create the cloud site (uses AWS credits until "down")
+#   down:   delete the whole cloud site; the budget alert stays
+#   status: list what currently exists
+set -euo pipefail
+root="$(cd "$(dirname "$0")/../.." && pwd)"
+tf="$root/tools/terraform/terraform.exe"
+profile=aws-toolkit
+
+key() { # WireGuard key pair, created once and kept in secrets/
+  local file="$root/secrets/wg-$1"
+  if [ ! -f "$file.key" ]; then
+    openssl genpkey -algorithm X25519 -outform DER -out "$file.der"
+    openssl pkey -inform DER -in "$file.der" -outform DER | tail -c 32 | base64 > "$file.key"
+    openssl pkey -inform DER -in "$file.der" -pubout -outform DER | tail -c 32 | base64 > "$file.pub"
+    rm "$file.der"
+  fi
+}
+key gateway; key pfsense
+export TF_VAR_gateway_private_key="$(tr -d '\r\n' < "$root/secrets/wg-gateway.key")"
+export TF_VAR_pfsense_public_key="$(tr -d '\r\n' < "$root/secrets/wg-pfsense.pub")"
+export TF_VAR_ssh_public_key="$(tr -d '\r\n' < "$root/secrets/lab_ed25519.pub")"
+mkdir -p "$root/tools/terraform-plugins"
+export TF_PLUGIN_CACHE_DIR="X:/PFA/tools/terraform-plugins"
+
+aws sts get-caller-identity --profile $profile >/dev/null 2>&1 || { echo "Not signed in. Run: aws login --profile $profile"; exit 1; }
+cd "$root/terraform/site"
+[ -d .terraform ] || "$tf" init -input=false -no-color >/dev/null
+
+case "${1:-}" in
+  plan) "$tf" plan -input=false -no-color ;;
+  up)   "$tf" apply -input=false -no-color ${2:+"$2"} ;;
+  down) "$tf" destroy -input=false -no-color ${2:+"$2"} ;;
+  status)
+    "$tf" state list 2>/dev/null | grep -v '^data' || echo "nothing exists in the cloud"
+    aws ec2 describe-instances --profile $profile --region eu-north-1 --filters Name=tag:Project,Values=pfa-zero-trust \
+      --query 'Reservations[].Instances[].[Tags[?Key==`Name`]|[0].Value,InstanceType,State.Name]' --output text ;;
+  *) sed -n 2,6p "$0"; exit 1 ;;
+esac
