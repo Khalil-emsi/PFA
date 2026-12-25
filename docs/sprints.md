@@ -51,7 +51,7 @@ Seven sprints. One week each is a placeholder until the deadline is known. A spr
 - [x] Deploy the web app and PostgreSQL in the private subnet, using fake data only
 - [x] Connect pfSense to the gateway with WireGuard
 - [x] Allow all traffic arriving through the tunnel (BEFORE state)
-- [ ] Capture traffic on the WAN side to prove it is encrypted
+- [x] Capture traffic on the WAN side to prove it is encrypted: see the results in [cloud-site.md](cloud-site.md#results)
 
 **Done when:** the client opens the cloud app through the tunnel; the private instance has no public IP; an external scan finds no open TCP port; `terraform destroy` followed by `apply` rebuilds the cloud site.
 

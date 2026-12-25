@@ -49,6 +49,7 @@ bash local/scripts/cloud.sh plan      # preview only
 bash local/scripts/cloud.sh up        # create
 bash local/pfsense/apply.sh           # connect the tunnel (the lab must be running)
 bash local/scripts/cloud.sh deploy    # install the app
+bash local/scripts/check-cloud-site.sh  # 11 checks, about 40 seconds
 bash local/scripts/cloud-ssh.sh app 'hostname'
 bash local/scripts/cloud.sh status
 bash local/scripts/cloud.sh down      # delete everything at the end of a session
@@ -59,3 +60,27 @@ bash local/scripts/cloud.sh down      # delete everything at the end of a sessio
 - Terraform preview accepted by AWS: 22 items to create.
 - AWS dry runs: this project may create the network, the public address and both server types.
 - The gateway's startup file, booted on a local Debian 13 VM: WireGuard, NAT and auto-off active; a simulated pfSense connected and reached 10.20.2.10 through the tunnel.
+
+## Results
+
+Measured on 25 December 2026, on a site deleted and rebuilt from the code. `check-cloud-site.sh` repeats every check in the second table.
+
+| Measure | Result |
+|---|---|
+| Creating the 22 items | 44 s |
+| Installing the application | 52 s |
+| Tunnel latency, pfSense to `pfa-app` | 74 ms on average, 0 of 10 packets lost |
+| Application tests, run on AWS | 8 of 8 passed |
+
+| Check | Result |
+|---|---|
+| Client opens the cloud application | yes |
+| Application log shows the client's real address | yes, 10.10.10.10 |
+| Kali reaches the cloud database (BEFORE state) | yes, as intended |
+| `pfa-app` has a public address | no |
+| `pfa-app` reaches the home network | no |
+| Open TCP ports on the public address, seen from the internet | 0 of 1,050 tested |
+| A login captured inside the tunnel | readable |
+| The same login captured on the internet side of pfSense | not readable, only WireGuard packets |
+
+**Limits of these checks.** The scan covers TCP ports 1 to 1024 and 26 common higher ports, not all 65,535. Inside the tunnel the login travels over plain HTTP: the tunnel protects it on the internet, but not from someone inside either site. Sprint 5 adds HTTPS.
