@@ -32,7 +32,18 @@ Measured on 25 December 2026 with two Debian 13 VMs (1 vCPU, 1 GB RAM each). The
 
   Turning off Windows' hypervisor would probably raise this, but it also disables Windows security features, WSL and Docker.
 - **Performance results are relative.** Compare BEFORE and AFTER on this same PC; do not present them as production figures.
-- **RAM is the main constraint.** The full lab needs 13 GB. With pfSense, server, client and Kali running (8 GB assigned), 6.1 GB was still free on 25 December; Wazuh will need 5 GB more. Close the browser, games and Docker before starting it. The full load, with Wazuh, has not been tested yet.
+- **RAM is the main constraint.** Close games, the browser and Docker before starting the lab. All five machines (8.75 GB assigned) then run together with at least 2.2 GB free. With a game running beside Wazuh alone, the PC fell to 0.2 GB free and 97% CPU.
+- **Wazuh runs on this PC with 1 CPU.** Measured on 26 December 2026 with all five machines running and the server loaded for 60 seconds:
+
+  | Measure | Result |
+  |---|---|
+  | Freezes, on any machine | 0 |
+  | Longest pause on the client, Kali and Wazuh | 0.01 s |
+  | Real time of the 60-second load | 63 s |
+  | Memory used by Wazuh | 2.3 GB of 4 GB |
+  | Time for Wazuh to start | about 3 minutes |
+
+- **Keycloak will fit on the server in Sprint 5.** In a throwaway test it used 543 MB, left about 450 MB available on the server, and took 3 minutes to start the first time. It was tested without any user signing in.
 
 ## Tools
 

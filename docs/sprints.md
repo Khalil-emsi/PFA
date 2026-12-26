@@ -63,10 +63,11 @@ Seven sprints. One week each is a placeholder until the deadline is known. A spr
 
 **Goal:** record how the unprotected network behaves. These results cannot be recreated later without rolling back, so do not start Sprint 5 without them.
 
-- [ ] Decide where Wazuh runs: it has to cope with 1 CPU on this PC, otherwise host it on AWS
-- [ ] Install Wazuh, with agents on the server and both cloud instances
-- [ ] Send pfSense logs to Wazuh
-- [ ] Synchronise the clocks of all machines, otherwise detection times are meaningless
+- [x] Decide where Wazuh runs: on this PC, where it copes with 1 CPU, see [environment.md](environment.md)
+- [x] Install Wazuh, with an agent on the server: see [local-site.md](local-site.md#wazuh)
+- [ ] Install agents on both cloud instances
+- [x] Send pfSense logs to Wazuh
+- [ ] Synchronise the clocks of all machines, otherwise detection times are meaningless (local machines done, cloud servers still to check)
 - [ ] Script the four attacks from Kali:
 
 | ID | Attack | Measured |

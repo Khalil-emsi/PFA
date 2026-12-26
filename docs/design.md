@@ -40,16 +40,16 @@ The only port open to the internet is WireGuard (UDP 51820). pfSense starts the 
 
 ## Virtual machines
 
-The PC has 20 GB of RAM, so this budget is tight.
+The PC has 20 GB of RAM, so this budget is tight. The first plan needed 13 GB; the sizes below come from [measurements](environment.md) made on 26 December 2026. Do not change them between the BEFORE and AFTER measurements.
 
 | VM | RAM | Zone |
 |---|---|---|
-| pfSense | 2 GB | all |
-| Light Linux client | 1 GB | users |
-| Kali | 2 GB | users |
-| Server (Keycloak, internal app, in Docker) | 3 GB | servers |
-| Wazuh, all-in-one | 5 GB | admin |
-| **Total** | **13 GB** | |
+| pfSense | 1.5 GB | all |
+| Light Linux client | 0.75 GB | users |
+| Kali | 1 GB | users |
+| Server (Keycloak, internal app, in Docker) | 1.5 GB | servers |
+| Wazuh, all-in-one | 4 GB | admin |
+| **Total** | **8.75 GB** | |
 
 VM disks go on `X:` (252 GB free), not `C:` (16 GB free).
 

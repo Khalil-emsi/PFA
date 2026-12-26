@@ -1,6 +1,6 @@
 # Where we stopped
 
-Sprint 4 in progress, 26 December 2026. Last complete sprint: 3, Git tag `sprint3-done`. VM snapshots: `sprint3-done`.
+Sprint 4 in progress, 26 December 2026. Last complete sprint: 3, Git tag `sprint3-done`. VM snapshots: `wazuh-ready`.
 
 ## State
 
@@ -21,6 +21,7 @@ bash local/pfsense/apply.sh                # connects the tunnel; pfSense restar
 bash local/scripts/cloud.sh deploy         # installs the app on AWS
 bash local/scripts/check-local-site.sh
 bash local/scripts/check-cloud-site.sh
+bash local/scripts/check-monitoring.sh
 ```
 
 At the end of a session:
@@ -33,13 +34,18 @@ bash local/scripts/lab.sh stop
 
 ## Sprint 4, in progress
 
-`pfa-wazuh` (admin zone, 10.10.30.10, 1 CPU, 5 GB) exists. Its state was saved to disk on 26 December while Wazuh 4.14.12 was being installed: the indexer, manager and Filebeat were installed, and the dashboard was starting for the first time. Wazuh 5.0 was not used because it asks for 4 CPUs and 8 GB.
+**Done**
 
-**Close games and the browser first.** With a game running, the PC fell to 0.2 GB of free memory and 97% CPU. The slow installation is therefore not a fair test of Wazuh on 1 CPU.
+- Wazuh 4.14.12 runs on this PC, on `pfa-wazuh`: see [local-site.md](local-site.md#wazuh). It receives the logs of the server and of pfSense.
+- The machines were made smaller so that all five run together: 8.75 GB instead of 13 GB. Older VM snapshots still have the old sizes.
+- Keycloak was tested in advance: it fits on the server.
 
-1. Resume: `"/c/Program Files/Oracle/VirtualBox/VBoxManage.exe" startvm pfa-wazuh --type headless`, then read `wazuh/install.out` in the VM (`lab-ssh.sh 2213`) and check that the installer finishes.
-2. Copy `local/wazuh/manager.sh` to the VM and run it as root (written, **not tested**). It lowers memory use and accepts pfSense logs.
-3. Measure memory with all five machines running, and reduce their sizes if needed. If it does not fit, host Wazuh on AWS.
-4. Install the agents with `local/wazuh/agent.sh` (written, **not tested**), then send the pfSense logs.
+**Close games and the browser before starting the lab**, and keep them closed during measurements.
 
-The rest is listed in [sprints.md](sprints.md).
+**Next**
+
+1. Create the AWS site, install the agent on both cloud servers with `local/wazuh/agent.sh`, and check their clocks. On AWS the script is **not tested**.
+2. Measure tunnel throughput and latency, and the application's response time.
+3. The four attack scripts and the BEFORE results. **Not started.**
+
+The full list is in [sprints.md](sprints.md).

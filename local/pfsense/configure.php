@@ -52,6 +52,11 @@ foreach (config_get_path('system/user', []) as $index => $user) {
 	config_set_path("system/user/{$index}", $user);
 }
 
+/* Send every log to Wazuh */
+config_set_path('syslog/enable', '');
+config_set_path('syslog/logall', '');
+config_set_path('syslog/remoteserver', '10.10.30.10:514');
+
 /* Interfaces. WAN sits behind VirtualBox NAT, so private addresses must be accepted there. */
 config_set_path('interfaces/wan', [
 	'enable' => '', 'if' => 'em0', 'descr' => 'WAN', 'ipaddr' => 'dhcp',

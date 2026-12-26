@@ -35,5 +35,12 @@ systemctl daemon-reload
 
 # An accidental upgrade in the middle of the project would change the measurements
 apt-mark hold wazuh-manager wazuh-indexer wazuh-dashboard >/dev/null
-systemctl restart wazuh-indexer wazuh-manager
+
+# Remove the vulnerability database (11 GB), unused now that the scanner is off, and the installation packages
+systemctl stop wazuh-manager
+rm -rf /var/ossec/queue/vd/feed /var/ossec/queue/vd_updater
+apt-get clean
+
+systemctl restart wazuh-indexer
+systemctl start wazuh-manager
 systemctl is-active wazuh-indexer wazuh-manager wazuh-dashboard filebeat

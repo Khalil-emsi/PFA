@@ -10,11 +10,11 @@
 
 | VM | Zone | Address | RAM | From this PC |
 |---|---|---|---|---|
-| `pfa-pfsense` | all | first address of each zone | 2 GB | https://127.0.0.1:8443, SSH port 2200 |
-| `pfa-server` | servers | 10.10.20.10 | 3 GB | SSH port 2210 |
-| `pfa-client` | users | 10.10.10.10 (DHCP reservation) | 1 GB | SSH port 2211 |
-| `pfa-kali` | users | 10.10.10.66 (DHCP reservation) | 2 GB | SSH port 2212 |
-| `pfa-wazuh` (Sprint 4) | admin | 10.10.30.10 | 5 GB | SSH port 2213 |
+| `pfa-pfsense` | all | first address of each zone | 1.5 GB | https://127.0.0.1:8443, SSH port 2200 |
+| `pfa-server` | servers | 10.10.20.10 | 1.5 GB | SSH port 2210 |
+| `pfa-client` | users | 10.10.10.10 (DHCP reservation) | 0.75 GB | SSH port 2211 |
+| `pfa-kali` | users | 10.10.10.66 (DHCP reservation) | 1 GB | SSH port 2212 |
+| `pfa-wazuh` | admin | 10.10.30.10 | 4 GB | SSH port 2213 |
 
 These ports only accept connections from this PC, and they pass through pfSense.
 
@@ -26,6 +26,7 @@ From Git Bash, at the project root:
 bash local/scripts/lab.sh start
 bash local/scripts/lab.sh stop
 bash local/scripts/check-local-site.sh      # 13 checks of the BEFORE state
+bash local/scripts/check-monitoring.sh      # 7 checks that events reach Wazuh
 bash local/scripts/lab-ssh.sh 2212 'nmap --version'
 ```
 
@@ -68,3 +69,40 @@ bash local/scripts/lab-ssh.sh 2210 'cd pfa/local/server && sudo docker compose e
 ```
 
 Local passwords are in `local/server/.env`, which Git ignores; `.env.example` lists what it must contain.
+
+## Wazuh
+
+Version 4.14.12, with every component on `pfa-wazuh`. Version 5.0 was not used because it asks for 4 CPUs and 8 GB of RAM.
+
+To open its web page, run this from Git Bash and leave it running, then go to https://127.0.0.1:8444 (user `admin`, password in `secrets/wazuh-passwords.txt`):
+
+```bash
+bash local/scripts/lab-ssh.sh 2213 -N -L 8444:127.0.0.1:443
+```
+
+| Source | How it arrives |
+|---|---|
+| `pfa-server`: system, SSH, HR application and database logs | Wazuh agent |
+| pfSense: firewall and system logs | syslog, UDP 514 |
+
+In the BEFORE state, Wazuh only collects, with its default rules. Every event is kept in `/var/ossec/logs/archives/`, including those that raise no alert, so the report can show what was recorded but not detected.
+
+The vulnerability scanner is off: this project does not use it, and its database takes 11 GB. While the cloud site does not exist, pfSense logs a `CLOUD_GW ... sendto error` twice per second; this is normal.
+
+To reinstall from scratch:
+
+```powershell
+.\local\scripts\new-vm.ps1 -Name pfa-wazuh -MemoryMB 5120 -DiskMB 40960 -Zone admin -Address 10.10.30.10/24 -SshPort 2213
+```
+
+Start the VM, then from Git Bash:
+
+```bash
+# -i skips the check for 2 CPUs. An error about removing "gawk" at the very end is harmless.
+bash local/scripts/lab-ssh.sh 2213 'curl -sO https://packages.wazuh.com/4.14/wazuh-install.sh && sudo bash wazuh-install.sh -a -i'
+bash local/scripts/lab-ssh.sh 2213 'cat > manager.sh; sudo bash manager.sh' < local/wazuh/manager.sh
+# Shut the VM down, set its memory to 4096 MB in VirtualBox, then connect it to the lab
+bash local/scripts/lab.sh lab-mode pfa-wazuh
+# With the lab running, install the agent on the server
+bash local/scripts/lab-ssh.sh 2210 'cat > agent.sh; sudo bash agent.sh' < local/wazuh/agent.sh
+```
