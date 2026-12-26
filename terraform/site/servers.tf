@@ -90,6 +90,7 @@ resource "aws_instance" "gateway" {
   tags                        = { Name = "pfa-gateway" }
 
   user_data = "#cloud-config\n${yamlencode(merge(local.common_config, {
+    hostname       = "pfa-gateway"
     package_update = true
     packages       = ["wireguard", "nftables"]
     write_files = concat(local.auto_stop_files, [

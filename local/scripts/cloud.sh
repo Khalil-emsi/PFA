@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Usage: cloud.sh plan|up|deploy|down|status
+# Usage: cloud.sh plan|up|deploy|agents|down|status
 #   plan:   show what would be created, without creating anything
 #   up:     create the cloud site (uses AWS credits until "down")
 #   deploy: install the application, once local/pfsense/apply.sh has connected the tunnel
+#   agents: install the Wazuh agent on both servers, once the lab is running
 #   down:   delete the whole cloud site; the budget alert stays
 #   status: list what currently exists
 set -euo pipefail
@@ -38,9 +39,21 @@ case "${1:-}" in
     cd "$root"
     tar -cf - --exclude=__pycache__ app cloud/app local/server/setup.sh | bash local/scripts/cloud-ssh.sh app 'cloud-init status --wait >/dev/null; mkdir -p pfa && tar -xf - -C pfa'
     bash local/scripts/cloud-ssh.sh app 'sudo bash pfa/local/server/setup.sh "$PWD/pfa/cloud/app" 2>&1 | tail -5' ;;
+  agents)
+    cd "$root"
+    # A rebuilt server is a new machine with an old name: Wazuh refuses it until the old one is removed
+    bash local/scripts/lab-ssh.sh 2213 'for name in pfa-gateway pfa-app; do
+      id="$(sudo /var/ossec/bin/agent_control -l | grep "Name: $name," | grep -v "Active" | grep -oP "ID: \K[0-9]+" || true)"
+      [ -z "$id" ] || sudo /var/ossec/bin/manage_agents -r "$id" >/dev/null
+    done'
+    pids=()
+    for server in gateway app; do
+      bash local/scripts/cloud-ssh.sh $server 'cat > agent.sh; echo "$(hostname): $(sudo bash agent.sh)"' < local/wazuh/agent.sh & pids+=($!)
+    done
+    for pid in "${pids[@]}"; do wait "$pid"; done ;;
   status)
     "$tf" state list 2>/dev/null | grep -v '^data' || echo "nothing exists in the cloud"
     aws ec2 describe-instances --profile $profile --region eu-north-1 --filters Name=tag:Project,Values=pfa-zero-trust \
       --query 'Reservations[].Instances[].[Tags[?Key==`Name`]|[0].Value,InstanceType,State.Name]' --output text ;;
-  *) sed -n 2,7p "$0"; exit 1 ;;
+  *) sed -n 2,8p "$0"; exit 1 ;;
 esac

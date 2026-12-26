@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Usage: setup.sh [folder containing compose.yaml and .env]   (as root, on either site's app server)
-# Installs Docker, starts the app and applies the BEFORE state.
+# Installs Docker and the speed test tool, starts the app and applies the BEFORE state.
 set -euo pipefail
 cd "${1:-$(dirname "$0")}"
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq docker.io docker-compose docker-buildx >/dev/null
+apt-get install -y -qq docker.io docker-compose docker-buildx iperf3 >/dev/null
 
 docker compose up -d --build --wait --quiet-pull
 
