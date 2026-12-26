@@ -1,6 +1,6 @@
 # Where we stopped
 
-End of Sprint 3, 25 December 2026. Git tag: `sprint3-done`. VM snapshots: `sprint3-done`.
+Sprint 4 in progress, 26 December 2026. Last complete sprint: 3, Git tag `sprint3-done`. VM snapshots: `sprint3-done`.
 
 ## State
 
@@ -31,6 +31,15 @@ bash local/pfsense/apply.sh                # disables the tunnel
 bash local/scripts/lab.sh stop
 ```
 
-## Next: Sprint 4
+## Sprint 4, in progress
 
-Start with Wazuh, which does not need the AWS site: test whether it copes with 1 CPU and about 5 GB of memory on this PC. The rest is listed in [sprints.md](sprints.md).
+`pfa-wazuh` (admin zone, 10.10.30.10, 1 CPU, 5 GB) exists. Its state was saved to disk on 26 December while Wazuh 4.14.12 was being installed: the indexer, manager and Filebeat were installed, and the dashboard was starting for the first time. Wazuh 5.0 was not used because it asks for 4 CPUs and 8 GB.
+
+**Close games and the browser first.** With a game running, the PC fell to 0.2 GB of free memory and 97% CPU. The slow installation is therefore not a fair test of Wazuh on 1 CPU.
+
+1. Resume: `"/c/Program Files/Oracle/VirtualBox/VBoxManage.exe" startvm pfa-wazuh --type headless`, then read `wazuh/install.out` in the VM (`lab-ssh.sh 2213`) and check that the installer finishes.
+2. Copy `local/wazuh/manager.sh` to the VM and run it as root (written, **not tested**). It lowers memory use and accepts pfSense logs.
+3. Measure memory with all five machines running, and reduce their sizes if needed. If it does not fit, host Wazuh on AWS.
+4. Install the agents with `local/wazuh/agent.sh` (written, **not tested**), then send the pfSense logs.
+
+The rest is listed in [sprints.md](sprints.md).
