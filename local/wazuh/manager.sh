@@ -28,9 +28,11 @@ if ! grep -q 'pfSense logs' $conf; then
 X
 fi
 
-# On this PC the manager can need more than the default 45 seconds to start
-mkdir -p /etc/systemd/system/wazuh-manager.service.d
-printf '[Service]\nTimeoutStartSec=600\n' > /etc/systemd/system/wazuh-manager.service.d/slow-start.conf
+# On this PC they can need more than their default limits to start (45 seconds and 3 minutes)
+for service in wazuh-manager wazuh-indexer; do
+  mkdir -p /etc/systemd/system/$service.service.d
+  printf '[Service]\nTimeoutStartSec=600\n' > /etc/systemd/system/$service.service.d/slow-start.conf
+done
 systemctl daemon-reload
 
 # An accidental upgrade in the middle of the project would change the measurements

@@ -45,7 +45,7 @@ bash local/scripts/lab.sh stop
 **Written but not tested**
 
 - `cloud.sh agents`, and the gateway's new host name in Terraform.
-- The new version of `check-monitoring.sh`, which also checks the cloud servers when they exist. Its local checks were changed too.
+- The new version of `check-monitoring.sh`, which also checks the cloud servers when they exist. Its local checks pass.
 - `setup.sh` now also installs `iperf3`, which the speed test needs on the cloud server.
 
 **Close games and the browser before starting the lab**, and keep them closed during measurements.
