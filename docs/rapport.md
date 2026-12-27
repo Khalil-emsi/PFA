@@ -1,0 +1,257 @@
+# Conception et mise en œuvre d'une architecture réseau hybride sécurisée selon le modèle Zero Trust
+
+*Brouillon du rapport de PFA. Thème : la sécurité des architectures réseaux avancées et du Cloud. Les passages « À compléter » dépendent de travaux qui restent à faire.*
+
+## 1. Introduction
+
+Beaucoup d'entreprises répartissent aujourd'hui leurs applications entre leurs propres locaux et le Cloud. Leur réseau n'a donc plus de frontière unique à défendre. Pourtant, le modèle classique repose encore sur cette frontière : ce qui est à l'extérieur est suspect, ce qui est à l'intérieur est considéré comme fiable.
+
+Ce modèle a une faiblesse connue. Si un attaquant prend le contrôle d'un seul poste interne, il hérite de la confiance accordée à ce poste et peut chercher à atteindre les serveurs, puis le Cloud.
+
+Le modèle Zero Trust supprime cette confiance implicite. Être connecté au réseau interne ne donne aucun droit : chaque accès doit être autorisé selon l'identité de l'utilisateur et la ressource demandée.
+
+### Problématique
+
+> Dans quelle mesure le modèle Zero Trust réduit-il ce qu'un attaquant peut atteindre depuis un poste compromis, et à quel coût en performance ?
+
+### Démarche
+
+Nous construisons un réseau hybride complet, composé d'un site local et d'un site AWS, puis nous l'évaluons dans deux états :
+
+- **AVANT :** tout ce qui est interne est considéré comme fiable ;
+- **APRÈS :** les principes Zero Trust sont appliqués.
+
+Les mêmes attaques et les mêmes mesures de performance sont réalisées dans les deux états. La réponse à la problématique s'appuie ainsi sur des mesures et non sur des affirmations.
+
+## 2. État de l'art
+
+*À compléter après lecture intégrale des sources listées dans [sources.md](sources.md). Plan prévu :*
+
+1. *Du modèle périmétrique au Zero Trust : NIST SP 800-207 et publications de l'ANSSI*
+2. *Tunnels chiffrés entre un site et le Cloud : WireGuard et IPsec*
+3. *Évaluations expérimentales existantes et positionnement de ce projet*
+
+## 3. Analyse des besoins
+
+### Besoins fonctionnels
+
+| N° | Besoin |
+|---|---|
+| F1 | Un employé consulte l'application RH hébergée sur le site local et celle hébergée dans le Cloud |
+| F2 | Les deux sites communiquent par un lien chiffré |
+| F3 | Un utilisateur s'authentifie une seule fois, avec un second facteur |
+| F4 | L'accès à une application dépend du rôle de l'utilisateur |
+| F5 | Les événements de sécurité des deux sites sont centralisés |
+
+### Besoins de sécurité
+
+| N° | Besoin |
+|---|---|
+| S1 | Aucun serveur applicatif n'est exposé directement sur Internet |
+| S2 | Tout flux non nécessaire est refusé et journalisé (état APRÈS) |
+| S3 | Les journaux conservent la véritable adresse source |
+| S4 | Les machines du laboratoire ne peuvent jamais atteindre un réseau réel |
+
+### Contraintes
+
+- Un seul ordinateur de 20 Go de mémoire héberge tout le site local.
+- Le budget Cloud est limité à des crédits gratuits : le site AWS doit pouvoir être supprimé et recréé à volonté.
+- Toutes les données sont fictives.
+
+### Hors du périmètre
+
+La haute disponibilité, le déploiement sur plusieurs régions, Kubernetes et la vérification de l'état de santé des postes ne sont pas traités. Ce dernier point fait partie du modèle Zero Trust : son absence est une limite du projet.
+
+## 4. Architecture générale
+
+```mermaid
+flowchart LR
+  subgraph local["Site local (VirtualBox)"]
+    users["Utilisateurs<br>10.10.10.0/24<br>poste client, Kali"]
+    servers["Serveurs<br>10.10.20.0/24<br>application RH"]
+    admin["Administration<br>10.10.30.0/24<br>Wazuh"]
+    pf["pfSense"]
+    users --- pf
+    servers --- pf
+    admin --- pf
+  end
+  subgraph aws["AWS (eu-north-1)"]
+    gw["Passerelle<br>10.20.1.0/24, public"]
+    app["Application RH et PostgreSQL<br>10.20.2.0/24, privé"]
+    gw --- app
+  end
+  pf ===|"Tunnel WireGuard"| gw
+```
+
+Les composants se répartissent les rôles définis par le modèle Zero Trust :
+
+| Rôle | Composant | État |
+|---|---|---|
+| Décider de l'accès | Keycloak : identité, second facteur, rôles | prévu |
+| Appliquer la décision aux applications | Nginx et oauth2-proxy | prévu |
+| Appliquer la décision au réseau | pfSense et groupes de sécurité AWS | en place, règles permissives (AVANT) |
+| Observer | Wazuh | en place |
+| Observer | Suricata | prévu |
+
+## 5. Site local
+
+### Zones et machines
+
+Le site local est divisé en trois zones. pfSense est le seul point de passage entre elles : tout échange entre deux zones est donc contrôlé et journalisé au même endroit.
+
+| Machine | Zone | Adresse | Mémoire |
+|---|---|---|---|
+| pfSense | toutes | première adresse de chaque zone | 1,5 Go |
+| Client | utilisateurs | 10.10.10.10 | 0,75 Go |
+| Kali, poste compromis | utilisateurs | 10.10.10.66 | 1 Go |
+| Serveur applicatif | serveurs | 10.10.20.10 | 1,5 Go |
+| Wazuh | administration | 10.10.30.10 | 4 Go |
+
+Le premier dimensionnement demandait 13 Go de mémoire. Des mesures de consommation réelle ont permis de le ramener à 8,75 Go, ce qui rend possible le fonctionnement simultané des cinq machines.
+
+### Application protégée
+
+L'application RH est un petit portail web (Flask et PostgreSQL) contenant 200 employés fictifs. Elle journalise les connexions réussies, les échecs et les exports, avec l'utilisateur et l'adresse source. Le même code est déployé sur les deux sites.
+
+### Confinement du laboratoire
+
+Une règle permanente de pfSense interdit aux machines du laboratoire d'atteindre l'ordinateur hôte et tout réseau privé extérieur au laboratoire. Elle reste active dans les deux états et ne fait pas partie de la comparaison.
+
+Cette règle a été corrigée en cours de projet. La première version ne couvrait que les plages `192.168.0.0/16` et `172.16.0.0/12`, alors qu'une grande partie de la plage `10.0.0.0/8` restait accessible. Un test ajouté à cette occasion échouait avant la correction et réussit depuis.
+
+### Difficultés rencontrées
+
+| Problème | Cause ou constat | Solution |
+|---|---|---|
+| Le serveur se fige sous la charge, une fois pendant 310 s | Se produit avec 2 processeurs virtuels, VirtualBox fonctionnant en mode de repli | 1 processeur par machine : aucun blocage pendant les tests de 60 s |
+| Débit d'environ 2 Mbit/s à travers pfSense | Cartes réseau virtio | Cartes Intel 82540EM : environ 23 Mbit/s |
+| Wazuh ne démarre pas toujours | Délai de démarrage par défaut trop court pour cette machine | Délai porté à 10 minutes |
+
+## 6. Site Cloud et interconnexion
+
+### Architecture AWS
+
+Le réseau AWS (10.20.0.0/16) comprend un sous-réseau public, qui ne contient que la passerelle, et un sous-réseau privé, qui contient l'application et sa base de données. Le serveur applicatif n'a pas d'adresse publique. Le port UDP 51820 de WireGuard est le seul ouvert sur Internet.
+
+Les disques sont chiffrés, le service de métadonnées exige IMDSv2 et les serveurs ne possèdent aucun droit AWS qu'un attaquant pourrait réutiliser.
+
+### Choix techniques
+
+| Besoin | Solution retenue | Alternative écartée | Raison |
+|---|---|---|---|
+| Relier les deux sites | WireGuard sur une petite instance | AWS Site-to-Site VPN | Le service géré est facturé à chaque heure de connexion |
+| Accès sortant du sous-réseau privé | Traduction d'adresses sur la passerelle | AWS NAT Gateway | Coût |
+| Déploiement | Terraform | Console AWS | Reproductible, et supprimable après chaque séance |
+
+pfSense établit lui-même le tunnel : aucun port n'est ouvert sur le routeur du réseau local. Le tunnel conserve les adresses sources, ce qui permet de savoir quelle machine locale est à l'origine d'une action dans le Cloud.
+
+### Coût
+
+Le site coûte environ 0,04 $ par heure, soit 0,16 $ pour une séance de 4 heures. Il coûterait environ 29 $ par mois s'il restait allumé. Il est donc supprimé à la fin de chaque séance.
+
+### Vérifications
+
+| Vérification | Résultat |
+|---|---|
+| Création des 22 ressources AWS | 44 s |
+| Installation de l'application | 52 s |
+| Latence du tunnel, de pfSense au serveur applicatif | 74 ms en moyenne, aucune perte sur 10 paquets |
+| Ports TCP ouverts, vus d'Internet | 0 sur 1 050 testés |
+| Connexion capturée à l'intérieur du tunnel | lisible |
+| Même connexion capturée côté Internet | illisible, uniquement des paquets WireGuard |
+
+La cinquième ligne montre une limite importante de l'état AVANT : le tunnel protège les données sur Internet, mais pas contre une personne déjà présente sur l'un des deux sites.
+
+### Limites
+
+- La passerelle est un point de défaillance unique.
+- Sa clé privée WireGuard est transmise dans ses données de démarrage. En production, elle serait conservée dans un gestionnaire de secrets.
+- L'analyse des ports porte sur les ports TCP 1 à 1024 et 26 autres ports courants, et non sur la totalité.
+
+## 7. Supervision
+
+Wazuh 4.14.12 centralise les journaux des deux sites.
+
+| Source | Transmission |
+|---|---|
+| Serveur local et serveurs AWS : système, SSH, application, base de données | agent Wazuh |
+| pfSense : pare-feu et système | syslog |
+
+Dans l'état AVANT, Wazuh n'utilise que ses règles par défaut. Tous les événements sont néanmoins archivés. Cela permet de distinguer trois cas : un événement non enregistré, enregistré sans alerte, ou signalé par une alerte.
+
+Les horloges de toutes les machines surveillées sont synchronisées, condition nécessaire pour mesurer un délai de détection.
+
+## 8. Modèle de menace
+
+**Hypothèse de départ.** L'attaquant contrôle déjà un poste de la zone utilisateurs. La façon dont il l'a obtenu n'est pas étudiée.
+
+**Ce qu'il cherche à atteindre.** Les données des employés, les comptes utilisateurs et les serveurs des deux sites.
+
+**Ce qu'il ne contrôle pas.** L'ordinateur hôte, le projet AWS, pfSense et Wazuh.
+
+| N° | Scénario | Grandeur mesurée |
+|---|---|---|
+| A1 | Reconnaissance du réseau | machines et ports accessibles |
+| A2 | Recherche d'un mot de passe | réussite, nombre d'essais avant blocage |
+| A3 | Déplacement d'un site à l'autre avec un mot de passe volé | machines atteintes |
+| A4 | Extraction de la base de données | volume extrait |
+
+## 9. Méthode d'évaluation
+
+### États comparés
+
+| | AVANT : confiance implicite | APRÈS : Zero Trust |
+|---|---|---|
+| Entre les zones | tout est autorisé | refus par défaut, exceptions explicites |
+| Applications | accès direct, mot de passe seul | proxy, authentification unique, second facteur et rôle |
+| SSH | mots de passe, depuis toutes les zones | clés uniquement, depuis la zone d'administration |
+| Groupes de sécurité AWS | tout est autorisé depuis le tunnel et le réseau AWS | ports nécessaires uniquement |
+| Suricata | arrêté | alerte, puis blocage |
+| Wazuh | collecte, règles par défaut | règles dédiées et réponse automatique |
+
+### Mesures de sécurité
+
+Chaque scénario est exécuté cinq fois dans chaque état. On relève la réussite, la détection et le délai de détection.
+
+### Mesures de performance
+
+Un script mesure, depuis le poste client et pour chacun des deux sites :
+
+| Mesure | Échantillons par exécution |
+|---|---|
+| Latence | 50 |
+| Débit, dans chaque sens | 3 essais de 5 s |
+| Durée d'une connexion à l'application | 10 |
+| Durée d'affichage d'une page | 100 |
+
+Tous les échantillons sont conservés, et pas seulement leur moyenne. Les tests s'exécutent l'un après l'autre pour ne pas se perturber.
+
+### Conditions à respecter
+
+- Les cinq machines fonctionnent, avec la même mémoire dans les deux états.
+- Le navigateur et les jeux sont fermés sur l'ordinateur hôte.
+- La connexion Internet est la même dans les deux états, au même endroit et par le même moyen (câble ou Wi-Fi).
+
+### Cadre des tests
+
+Les tests visent uniquement notre laboratoire. Ils respectent la politique d'AWS, qui interdit notamment le déni de service et l'envoi massif de demandes de connexion : le scénario A2 est donc fortement ralenti sur le site Cloud.
+
+### Portée des résultats
+
+Le site local fonctionne sur un seul ordinateur, avec un débit limité par la virtualisation. Les résultats de performance n'ont donc de sens que comparés entre eux et ne représentent pas un environnement de production.
+
+## 10. Résultats AVANT
+
+*À compléter : mesures de performance et scénarios A1 à A4.*
+
+## 11. Gestion des identités
+
+*À compléter pendant le Sprint 5.*
+
+## 12. Segmentation et détection
+
+*À compléter pendant le Sprint 6.*
+
+## 13. Résultats APRÈS, discussion et conclusion
+
+*À compléter pendant le Sprint 7.*

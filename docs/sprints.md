@@ -65,9 +65,9 @@ Seven sprints. One week each is a placeholder until the deadline is known. A spr
 
 - [x] Decide where Wazuh runs: on this PC, where it copes with 1 CPU, see [environment.md](environment.md)
 - [x] Install Wazuh, with an agent on the server: see [local-site.md](local-site.md#wazuh)
-- [ ] Install agents on both cloud instances
+- [x] Install agents on both cloud instances: `cloud.sh agents`
 - [x] Send pfSense logs to Wazuh
-- [ ] Synchronise the clocks of all machines, otherwise detection times are meaningless (local machines done, cloud servers still to check)
+- [x] Synchronise the clocks of all machines, otherwise detection times are meaningless
 - [ ] Script the four attacks from Kali:
 
 | ID | Attack | Measured |
