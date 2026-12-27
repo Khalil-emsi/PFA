@@ -1,0 +1,17 @@
+<!--
+  Decodes pfSense filterlog lines as they arrive over remote syslog. pfSense omits the
+  hostname on the wire ("<134>Dec 27 20:40:13 filterlog[49362]: 1,108,,...,block,...")
+  which defeats Wazuh's native "pf" decoder (program_name is not extracted), so this
+  matches the filterlog signature directly.
+  CSV: rule,sub,anchor,tracker,iface,reason,action,dir,ipver,...,proto,len,src,dst,sport,dport,...
+  Installed on the Wazuh manager as /var/ossec/etc/decoders/pfsense-decoders.xml
+-->
+<decoder name="pfsense-fw">
+  <prematch type="pcre2">filterlog\[\d+\]: </prematch>
+</decoder>
+
+<decoder name="pfsense-fw-fields">
+  <parent>pfsense-fw</parent>
+  <regex type="pcre2">filterlog\[\d+\]: \d+,\d*,[^,]*,\d+,([\w.]+),\w+,(pass|block),(?:in|out),4,[^,]*,[^,]*,\d+,\d+,\d+,\w*,\d+,(tcp|udp),\d+,([\d.]+),([\d.]+),(\d+),(\d+)</regex>
+  <order>pf.iface,pf.action,pf.proto,srcip,dstip,pf.sport,pf.dport</order>
+</decoder>

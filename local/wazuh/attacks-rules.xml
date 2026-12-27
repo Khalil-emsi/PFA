@@ -1,0 +1,54 @@
+<!--
+  AFTER-state detection rules for the four attacks, built on the pfSense firewall-block
+  decoder (pfsense-fw) so each attack gets a named, correlated alert. Installed on the
+  Wazuh manager as /var/ossec/etc/rules/attacks-rules.xml  (user rule id range 100300+).
+
+  A2 (brute force) is detected by the Keycloak rules (100201/100202); the automatic
+  block is wired to rule 100202 in ossec.conf (active response firewall-drop).
+-->
+<group name="pfsense,attacks,">
+  <rule id="100300" level="0">
+    <decoded_as>pfsense-fw</decoded_as>
+    <description>pfSense filter log</description>
+  </rule>
+
+  <rule id="100301" level="3">
+    <if_sid>100300</if_sid>
+    <field name="pf.action">^block$</field>
+    <description>pfSense blocked $(pf.proto) $(srcip) -> $(dstip):$(pf.dport)</description>
+    <group>firewall_block,</group>
+  </rule>
+
+  <!-- A1 scan: many firewall blocks from one source in a short window -->
+  <rule id="100310" level="10" frequency="10" timeframe="30">
+    <if_matched_sid>100301</if_matched_sid>
+    <same_srcip />
+    <description>A1: port scan from $(srcip) (multiple blocks at pfSense)</description>
+    <mitre>
+      <id>T1046</id>
+    </mitre>
+    <group>attack_scan,</group>
+  </rule>
+
+  <!-- A3 lateral movement: a blocked SSH attempt between zones -->
+  <rule id="100320" level="8">
+    <if_sid>100301</if_sid>
+    <field name="pf.dport">^22$</field>
+    <description>A3: lateral SSH attempt to $(dstip) from $(srcip) (blocked)</description>
+    <mitre>
+      <id>T1021.004</id>
+    </mitre>
+    <group>attack_lateral,</group>
+  </rule>
+
+  <!-- A4 exfiltration: a blocked attempt to reach the cloud database -->
+  <rule id="100330" level="8">
+    <if_sid>100301</if_sid>
+    <field name="pf.dport">^5432$</field>
+    <description>A4: cloud database access attempt to $(dstip) from $(srcip) (blocked)</description>
+    <mitre>
+      <id>T1048</id>
+    </mitre>
+    <group>attack_exfil,</group>
+  </rule>
+</group>

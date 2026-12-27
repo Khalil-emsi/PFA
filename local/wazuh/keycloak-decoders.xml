@@ -11,5 +11,5 @@
 <decoder name="keycloak-fields">
   <parent>keycloak</parent>
   <regex type="pcre2">type="(\w+)", realmId="[^"]*", (?:realmName="[^"]*", )?clientId="([^"]*)", userId="[^"]*", (?:sessionId="[^"]*", )?ipAddress="([^"]*)"(?:, error="(\w+)")?</regex>
-  <order>keycloak.type,keycloak.clientId,keycloak.ipAddress,keycloak.error</order>
+  <order>keycloak.type,keycloak.clientId,srcip,keycloak.error</order>
 </decoder>
