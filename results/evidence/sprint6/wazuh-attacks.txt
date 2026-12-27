@@ -1,0 +1,6 @@
+[100310] Dec 27 21:25:42  A1: port scan from 10.10.10.66 (multiple blocks at pfSense)
+[100320] Dec 27 21:24:33  A3: lateral SSH attempt to 10.10.20.10 from 10.10.10.66 (blocked)
+[100330] Dec 27 20:53:41  A4: cloud database access attempt to 10.20.2.10 from 10.10.20.10 (blocked)
+[100202] 2026-12-27 20:56:18,815  Keycloak: brute force probable depuis 10.10.10.10
+[651] 2026-12-27 20:56:18,815  Keycloak: brute force probable depuis 10.10.10.10
+[100401] Dec 27 21:25:42  Suricata A1: TCP port scan on USERS from 10.10.10.66

@@ -1,0 +1,46 @@
+# Sprint 6 — AWS security-group lockdown (captured 2026-12-27T21:43:49Z)
+
+## Allowed cloud flows, from terraform/site/security.tf (source of truth)
+  4:  description = "Cloud gateway"
+  9:resource "aws_vpc_security_group_ingress_rule" "gateway_wireguard" {
+  11:  description       = "WireGuard"
+  12:  cidr_ipv4         = "0.0.0.0/0"
+  13:  ip_protocol       = "udp"
+  14:  from_port         = 51820
+  18:resource "aws_vpc_security_group_ingress_rule" "gateway_from_private" {
+  20:  description       = "NAT: outbound/return traffic from the private subnet (gateway is the NAT instance)"
+  21:  cidr_ipv4         = local.private_cidr
+  22:  ip_protocol       = "-1"
+  25:resource "aws_vpc_security_group_egress_rule" "gateway_out" {
+  27:  description       = "Outbound (NAT for the private subnet, tunnel, updates)"
+  28:  cidr_ipv4         = "0.0.0.0/0"
+  29:  ip_protocol       = "-1"
+  36:  description = "HR application and database"
+  50:resource "aws_vpc_security_group_ingress_rule" "app_web_from_gateway" {
+  52:  description       = "Finance portal (8000), via the gateway proxy only"
+  53:  cidr_ipv4         = "${aws_network_interface.gateway.private_ip}/32"
+  54:  ip_protocol       = "tcp"
+  55:  from_port         = 8000
+  59:resource "aws_vpc_security_group_ingress_rule" "app_from_vpc" {
+  61:  description       = "Within the VPC (gateway proxy, NAT return traffic)"
+  62:  cidr_ipv4         = local.vpc_cidr
+  63:  ip_protocol       = "-1"
+  70:resource "aws_vpc_security_group_ingress_rule" "app_icmp" {
+  73:  description       = "ICMP from ${each.key} (diagnostics)"
+  74:  cidr_ipv4         = each.value
+  75:  ip_protocol       = "icmp"
+  76:  from_port         = -1
+  83:resource "aws_vpc_security_group_ingress_rule" "app_ssh" {
+  86:  description       = "SSH from ${each.key}"
+  87:  cidr_ipv4         = each.value
+  88:  ip_protocol       = "tcp"
+  89:  from_port         = 22
+  93:resource "aws_vpc_security_group_egress_rule" "app_out" {
+  95:  description       = "Outbound (updates, DNS, stateful replies)"
+  96:  cidr_ipv4         = "0.0.0.0/0"
+  97:  ip_protocol       = "-1"
+
+## Live checks over the tunnel (AWS up this session)
+  server(10.10.20.10) -> cloud-app:5432 : blocked (good)
+  kali(10.10.10.66)   -> cloud-app:5432 : blocked (good)
+  client -> finance.pfa.lab (legit cloud app via proxy) : HTTP 302

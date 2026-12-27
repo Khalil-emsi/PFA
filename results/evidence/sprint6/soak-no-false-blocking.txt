@@ -1,0 +1,10 @@
+# Sprint 6 — soak / false-positive check (captured 2026-12-27T21:46:52Z)
+Normal use (120 legit HTTPS requests to rh/sso/finance) must trigger no block.
+  auto-blocks (rule 651):      before=1  after=1   (unchanged => no false block)
+  Suricata alerts (eve.json):  before=13  after=13   (unchanged => no false IDS alert)
+  client still reachable after burst: HTTP 302
+
+Design note: the only automatic block is A2 (Keycloak >=5 login failures in
+120s -> firewall-drop, rule 100202). Suricata rules (100401-100404) and the
+pfSense attack rules (100310/100320/100330) are alert-only. Normal browsing
+and correct logins never reach the A2 threshold, so legitimate use is never blocked.

@@ -1,0 +1,20 @@
+# Sprint 6 — segmentation verification (captured 2026-12-27T21:43:03Z)
+
+## Allowed flows (from USERS client 10.10.10.10)
+  https://rh.pfa.lab/                      HTTP 302
+  https://sso.pfa.lab/realms/pfa/          HTTP 200
+  https://finance.pfa.lab/                 HTTP 302
+  DNS sso.pfa.lab                          resolves OK
+
+## Denied lateral movement (from Kali 10.10.10.66, USERS zone) — deny-by-default
+  kali -> 10.10.20.10:22     blocked (good)
+  kali -> 10.10.30.10:22     blocked (good)
+  kali -> 10.10.20.10:5432   blocked (good)
+
+## pfSense: explicit logged deny-all closes each zone (sample)
+  block-drop-log rules: 30
+## SSH reachable only from the ADMIN zone (lan/em3) — WAN mgmt + admin only
+  block drop in log quick proto tcp from <sshguard> to (self) port = ssh label "descr=sshguard" ridentifier 1000000301
+  pass in quick on em3 proto tcp from any to (em3) port = ssh flags S/SA keep state (if-bound) label "descr=anti-lockout rule" ridentifier 10001
+  pass in quick on em0 reply-to (em0 10.0.2.2) inet proto tcp from 10.0.2.2 to 10.0.2.15 port = ssh flags S/SA keep state (if-bound) label "id=1798402974" label "tags=user_rule" label "descr=Management from this PC: SSH" ridentifier 1798402974
+  pass in quick on em3 inet proto tcp from any to any port = ssh flags S/SA keep state (if-bound) label "id=1798402949" label "tags=user_rule" label "descr=AFTER: allowed flow from ADMIN" ridentifier 1798402949

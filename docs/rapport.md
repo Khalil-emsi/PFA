@@ -373,7 +373,124 @@ Les preuves sont dans `results/evidence/sprint5/`.
 
 ## 12. Segmentation et détection
 
-*À compléter pendant le Sprint 6.*
+Le Sprint 6 réalise l'état APRÈS complet : le réseau passe d'une confiance
+implicite (tout circule à l'intérieur du périmètre) à une politique de
+**moindre privilège réseau** — chaque flux doit être explicitement autorisé,
+tout le reste est refusé et journalisé — doublée d'une **détection** des
+quatre attaques et d'une **réponse automatique** à la plus bruyante.
+
+### 12.1. Matrice des flux
+
+Le point de départ est l'inventaire de **tous** les flux légitimes : source,
+destination, port, raison. Il sert de spécification unique, appliquée à
+l'identique sur pfSense (local) et sur les *security groups* AWS (cloud). La
+matrice complète est dans [`docs/flows.md`](flows.md) ; en résumé :
+
+| Source (zone) | Destination | Port | Raison |
+|---|---|---|---|
+| USERS | serveur RH/SSO | 443 | portail RH + Keycloak (via proxy) |
+| USERS | passerelle cloud | 443 | portail Finance (via proxy) |
+| USERS / SERVERS / ADMIN | pfSense | 53 | DNS |
+| SERVERS | Wazuh | 1514/1515 | agent Wazuh |
+| ADMIN | toutes zones | 22 | administration SSH |
+| ADMIN | serveur, passerelle | 443 | supervision, accès applicatif |
+| CLOUD (tunnel) | serveur RH/SSO | 443 | authentification du portail Finance |
+| cloud : passerelle | app privée | 8000 | proxy oauth2 → application |
+
+Tout flux absent de cette liste est bloqué.
+
+### 12.2. Segmentation locale (pfSense)
+
+La règle d'or est appliquée dans le bon ordre : **on autorise d'abord l'accès
+d'administration, puis on bascule en refus par défaut** (l'ordre inverse
+coupe l'accès et verrouille l'administrateur hors de la machine). Pour chaque
+interface de zone, `configure.php` pose désormais, dans l'ordre :
+
+1. le bloc de confinement (aucune autre zone privée ni Internet privé) ;
+2. les flux explicitement autorisés de la matrice ;
+3. un **refus explicite journalisé** (`block drop in log`) qui ferme la zone.
+
+Le SSH n'est plus accessible que depuis la **zone ADMIN** (interface `em3`) et
+depuis le poste d'administration via la redirection WAN ; aucune règle `pass`
+SSH n'existe sur USERS, SERVERS ou CLOUD. On compte 30 règles de refus
+journalisé actives.
+
+### 12.3. Segmentation cloud (AWS security groups)
+
+Les *security groups* sont réduits à la même liste de flux
+([`terraform/site/security.tf`](../terraform/site/security.tf)) :
+
+- **passerelle** : entrée WireGuard (UDP 51820) et retour NAT du sous-réseau
+  privé ; sortie ouverte (rôle NAT) ;
+- **application privée** : port applicatif 8000 **uniquement** depuis l'IP de
+  la passerelle (le proxy oauth2, mascaradé sur l'hôte) — jamais directement
+  depuis le site local ; SSH et ICMP uniquement depuis la zone ADMIN et le
+  tunnel. La règle PostgreSQL (5432) ouverte de l'état AVANT a été
+  **supprimée**.
+
+Un détail critique : l'ENI de la passerelle doit avoir
+`source_dest_check = false`, sinon AWS rejette silencieusement tout le trafic
+relayé depuis le site local et le cloud devient injoignable.
+
+### 12.4. Détection — Suricata (IDS réseau)
+
+Suricata est déployé en **mode alerte** sur l'interface USERS (`em1`), d'où
+Kali attaque. La machine pfSense ne disposant que d'un vCPU et d'environ
+1,4 Go de RAM, le paquet graphique avec le jeu complet ET Open serait trop
+lourd et fausserait la comparaison de performance APRÈS ; on utilise donc un
+**jeu de règles réduit** ciblant les quatre attaques du laboratoire (balayage
+TCP et ICMP, tentatives SSH répétées, connexion PostgreSQL). Empreinte
+mesurée : ~77 Mo de RSS, **0 paquet perdu**. Les seuils (`threshold`)
+suppriment les alertes en rafale : lors d'un balayage, une alerte est levée
+puis 16 suivantes sont supprimées — c'est le contrôle des faux positifs.
+
+Chaque alerte est expédiée au gestionnaire Wazuh (ligne syslog compacte) où
+elle devient une alerte corrélée, doublon réseau des règles pare-feu.
+
+### 12.5. Détection — règles Wazuh et réponse automatique
+
+| Attaque | Règle Wazuh | Source de la détection | MITRE |
+|---|---|---|---|
+| A1 balayage | 100310 (pfSense), 100401 (Suricata) | blocages pare-feu / IDS | T1046 |
+| A2 force brute | 100201 → **100202** | journaux Keycloak | T1110 |
+| A3 latéralisation | 100320 (pfSense), 100403 (Suricata) | SSH refusé | T1021.004 |
+| A4 exfiltration | 100330 (pfSense), 100404 (Suricata) | accès port 5432 refusé | T1048 |
+
+La **réponse automatique** est exigée pour A2 uniquement : à partir de 5
+échecs d'authentification Keycloak en 120 s depuis une même IP, la règle
+100202 déclenche l'action `firewall-drop` sur l'hôte Keycloak (chaînes INPUT
+et FORWARD, afin de couper aussi le trafic vers les conteneurs), avec
+expiration automatique au bout de 600 s. Les règles A1/A3/A4 restent en
+simple alerte, pour ne pas bloquer un administrateur qui scanne légitimement.
+
+Le décodage de pfSense a demandé un décodeur personnalisé : les journaux
+`filterlog` arrivent en syslog **sans nom d'hôte**, ce qui met en défaut le
+décodeur natif et les fait absorber par le décodeur FreePBX intégré (exclu).
+Tout le pipeline (décodeurs, règles, réponse active, exclusions) est
+reproductible via [`local/scripts/detection.sh`](../local/scripts/detection.sh).
+
+### 12.6. Tableau de bord Wazuh
+
+Un tableau de bord unique, « PFA — Détection des attaques (A1–A4) », regroupe
+quatre visualisations (règles d'attaque déclenchées, sources par adresse IP,
+techniques MITRE ATT&CK, compteur de blocages automatiques). Il est livré sous
+forme d'objets importables ([`local/wazuh/dashboard.ndjson`](../local/wazuh/dashboard.ndjson))
+et installé de façon reproductible par [`local/scripts/dashboard.sh`](../local/scripts/dashboard.sh).
+
+### 12.7. Vérification
+
+| Critère | Résultat | Preuve |
+|---|---|---|
+| Flux légitimes fonctionnels | RH 302, SSO 200, Finance 302, DNS OK | `segmentation.txt` |
+| Latéralisation refusée (Kali → :22, :5432) | bloquée | `segmentation.txt` |
+| Exfiltration cloud (→ 10.20.2.10:5432) refusée | bloquée (serveur et Kali) | `aws-sg.txt` |
+| SSH limité à la zone ADMIN | oui | `segmentation.txt` |
+| A1 détecté (pfSense + Suricata) | 100310 + 100401 | `wazuh-attacks.txt`, `suricata-ids.txt` |
+| A2 force brute → blocage auto | 100202 → 651 (firewall-drop) | `wazuh-attacks.txt` |
+| A3, A4 détectés | 100320, 100330 | `wazuh-attacks.txt` |
+| Usage normal → aucun blocage | 120 requêtes légitimes, 0 blocage, 0 faux positif IDS | `soak-no-false-blocking.txt` |
+
+Toutes les preuves sont dans [`results/evidence/sprint6/`](../results/evidence/sprint6/).
 
 ## 13. Résultats APRÈS, discussion et conclusion
 

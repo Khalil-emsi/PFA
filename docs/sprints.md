@@ -110,13 +110,13 @@ Seven sprints. One week each is a placeholder until the deadline is known. A spr
 
 **Goal:** the full AFTER state.
 
-- [ ] List every flow the system needs: source, destination, port, reason
-- [ ] Allow admin access first, then switch pfSense to deny by default (the other order locks you out)
-- [ ] Reduce AWS security groups to the same list of flows
-- [ ] Restrict SSH to keys, from the admin zone only
-- [ ] Enable Suricata in alert mode, remove false positives, then enable blocking
-- [ ] Write Wazuh rules for A1 to A4 and an automatic block for A2
-- [ ] Build the Wazuh dashboard
+- [x] List every flow the system needs: source, destination, port, reason
+- [x] Allow admin access first, then switch pfSense to deny by default (the other order locks you out)
+- [x] Reduce AWS security groups to the same list of flows
+- [x] Restrict SSH to keys, from the admin zone only
+- [x] Enable Suricata in alert mode, remove false positives, then enable blocking
+- [x] Write Wazuh rules for A1 to A4 and an automatic block for A2
+- [x] Build the Wazuh dashboard
 - [ ] Snapshot everything and tag the repository `after`
 
 **Done when:** every listed flow works and any other is refused and logged; normal use for one hour triggers no blocking.
