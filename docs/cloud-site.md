@@ -55,6 +55,14 @@ bash local/scripts/cloud.sh status
 bash local/scripts/cloud.sh down      # delete everything at the end of a session
 ```
 
+## If the tunnel stops
+
+On 27 December 2026 the tunnel stopped after 20 minutes although both ends were healthy: replies no longer came back on the same port, because of VirtualBox or the home router. Moving pfSense to another port fixed it at once, until its next restart:
+
+```bash
+bash local/scripts/pfsense-ssh.sh 'wg set tun_wg0 listen-port 51821'
+```
+
 ## Checked before creating anything
 
 - Terraform preview accepted by AWS: 22 items to create.

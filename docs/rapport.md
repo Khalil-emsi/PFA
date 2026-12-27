@@ -230,6 +230,7 @@ Tous les échantillons sont conservés, et pas seulement leur moyenne. Les tests
 
 - Les cinq machines fonctionnent, avec la même mémoire dans les deux états.
 - Le navigateur et les jeux sont fermés sur l'ordinateur hôte.
+- Le processeur de l'ordinateur hôte est dans son état habituel. Le script enregistre sa vitesse et sa charge, et signale les exécutions inutilisables.
 - La connexion Internet est la même dans les deux états, au même endroit et par le même moyen (câble ou Wi-Fi).
 
 ### Cadre des tests
@@ -242,7 +243,31 @@ Le site local fonctionne sur un seul ordinateur, avec un débit limité par la v
 
 ## 10. Résultats AVANT
 
-*À compléter : mesures de performance et scénarios A1 à A4.*
+### Performance
+
+Mesures du 27 décembre 2026, connexion par câble, trois exécutions regroupées. Chaque valeur est une médiane ; la plage entre parenthèses va du minimum au maximum.
+
+| Mesure | Site local | Site AWS | Échantillons par site |
+|---|---|---|---|
+| Latence | 2,7 ms (2,0 à 4,4) | 67,2 ms (66,5 à 131,0) | 150 |
+| Débit montant | 24,0 Mbit/s (23,1 à 26,1) | 9,5 Mbit/s (5,0 à 19,0) | 9 |
+| Débit descendant | 23,7 Mbit/s (22,4 à 25,6) | 26,4 Mbit/s (22,4 à 27,3) | 9 |
+| Connexion à l'application | 241 ms (211 à 558) | 252 ms (248 à 375) | 30 |
+| Affichage d'une page | 48,5 ms (39,9 à 132,4) | 169,7 ms (160,2 à 185,8) | 300 |
+
+Aucun paquet n'a été perdu.
+
+**Lecture des résultats**
+
+- L'affichage d'une page depuis AWS demande au moins deux allers-retours, soit environ 134 ms sur 170. Le temps dépend donc surtout de la distance.
+- Le débit montant vers AWS varie du simple au quadruple. Il ne permettra pas de mettre en évidence un faible écart entre AVANT et APRÈS.
+- La latence vers AWS dépend du chemin emprunté sur Internet : elle était d'environ 76 ms une demi-heure plus tôt. Il faudra comparer les temps de réponse en tenant compte de la latence mesurée au même moment.
+
+**Un biais détecté et corrigé.** Lors d'une première série, le temps d'affichage local est passé de 50 à 25 ms pendant une exécution. Des mesures complémentaires ont montré que des temps aussi courts apparaissaient quand Windows augmentait la vitesse du processeur, habituellement maintenue à 60 % de sa valeur nominale. Cette série a été écartée et les mesures ont été refaites en enregistrant l'état du processeur.
+
+### Scénarios d'attaque
+
+*À compléter : scénarios A1 à A4.*
 
 ## 11. Gestion des identités
 

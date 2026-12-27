@@ -41,16 +41,17 @@ bash local/scripts/lab.sh stop
 - The machines were made smaller so that all five run together: 8.75 GB instead of 13 GB. Older VM snapshots still have the old sizes.
 - Keycloak was tested in advance: it fits on the server.
 - Both cloud servers report to Wazuh (`cloud.sh agents`), tested on 27 December 2026. All clocks are synchronised.
-- `measure-performance.sh` works on both sites. **No measurement has been kept yet**: the browser was open during the trials.
+- The BEFORE speed measurements are done, over the cable: see [results](../results/README.md).
 - The lab is now blocked from every outside private network, wherever this PC is connected (pfSense snapshot `containment-ready`).
-- The report is drafted in [rapport.md](rapport.md), except the state of the art and the results.
+- The report is drafted in [rapport.md](rapport.md), except the state of the art and the attack results.
 
 **Close games and the browser before starting the lab**, and keep them closed during measurements.
 
 **Next**
 
-1. **At home, not elsewhere:** choose cable or Wi-Fi and use the same for the AFTER measurements. Create the site and run the checks.
-2. With all five machines running and the browser and games closed, run `bash local/scripts/measure-performance.sh before`, then delete the site.
-3. The four attack scripts and the BEFORE results. **Not started.**
+1. The four attack scripts and the BEFORE results. **Not started.** They need the AWS site again.
+2. Snapshot everything and tag the repository `before`.
+
+If the tunnel stops: see [cloud-site.md](cloud-site.md#if-the-tunnel-stops).
 
 The full list is in [sprints.md](sprints.md).

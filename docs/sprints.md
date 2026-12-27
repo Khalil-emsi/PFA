@@ -79,7 +79,7 @@ Seven sprints. One week each is a placeholder until the deadline is known. A spr
 
 - [ ] Rate-limit A2 against the cloud: a few attempts per minute from a short word list, because AWS prohibits login request flooding. Run the fast version only against the local site
 - [ ] Run each attack 5 times; record success, detection and time to detection
-- [ ] Measure tunnel throughput and latency, and app response time
+- [x] Measure tunnel throughput and latency, and app response time: see [results](../results/README.md)
 - [ ] Snapshot everything and tag the repository `before`
 
 **Done when:** `results/before.csv` is complete and the scripts run without manual changes.
