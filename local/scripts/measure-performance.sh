@@ -3,12 +3,15 @@
 # Measures the network and the HR application of both sites as the client sees them (about 1 minute per site).
 # Adds every sample to results/performance.csv, then prints a summary.
 # The tests run one after the other on purpose: at the same time, they would slow each other down.
+# The speed and load of this PC's processor are recorded too, because they change the results: Windows
+# usually holds the processor at 60% of its nominal speed, and the application is twice as fast when it does not.
+# A run is only usable if the processor stayed in its usual state (see "usable" below).
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"; root="$here/../.."
 state="${1:-}" sites="${2:-local cloud}"
 [[ "$state" =~ ^(before|after)$ && "$sites" =~ ^(local|cloud|local cloud)$ ]] || { sed -n 2p "$0"; exit 1; }
 csv="$root/results/performance.csv" run="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-samples="$(mktemp)"; trap 'rm -f "$samples"' EXIT
+samples="$(mktemp)" stop="$(mktemp -u)"; trap 'touch "$stop"; wait; rm -f "$samples" "$samples.pc" "$stop"' EXIT
 setting() { sed -n "s/^$1=//p" "$2" | tr -d '\r'; }
 
 # Runs on the client. Reads the user name and password from its input, prints "<measure> <value>" lines.
@@ -36,8 +39,14 @@ for site in $sites; do
   echo "measuring the $site site..."
   # The speed test server stops by itself
   on_server 'command -v iperf3 >/dev/null || { echo "iperf3 is missing on $(hostname)" >&2; exit 1; }; nohup timeout 120 iperf3 -s >/dev/null 2>&1 &'
+  rm -f "$stop"
+  STOP_FILE="$(cygpath -w "$stop")" powershell.exe -NoProfile -Command 'while (-not (Test-Path $env:STOP_FILE)) {
+    $c = (Get-Counter "\Processor Information(_Total)\% Processor Performance", "\Processor(_Total)\% Processor Time" -SampleInterval 3).CounterSamples
+    [string]::Format([cultureinfo]::InvariantCulture, "pc_speed_percent {0:F0}`npc_load_percent {1:F0}", $c[0].CookedValue, $c[1].CookedValue) }' > "$samples.pc" &
   { setting APP_USER "$env"; setting APP_PASSWORD "$env"; } | bash "$here/lab-ssh.sh" 2211 "target=$target; $probe" |
     tr -d '\r' | awk -v p="$state,$run,$site" '{print p "," $1 "," $2}' >> "$samples"
+  touch "$stop"; wait
+  tr -d '\r' < "$samples.pc" | awk -v p="$state,$run,$site" '{print p "," $1 "," $2}' >> "$samples"; rm "$samples.pc"
   on_server 'pkill -x iperf3 || true'
 done
 
@@ -53,4 +62,8 @@ for line in open(sys.argv[1]):
 print(f"{'site':6} {'measure':18} {'samples':>7} {'median':>8} {'lowest':>8} {'highest':>8}")
 for (site, measure), v in groups.items():
     print(f"{site:6} {measure:18} {len(v):7} {statistics.median(v):8.1f} {min(v):8.1f} {max(v):8.1f}")
+for site in dict.fromkeys(site for site, _ in groups):
+    speed, load = groups[site, "pc_speed_percent"], groups[site, "pc_load_percent"]
+    usable = sum(s <= 70 for s in speed) >= 0.9 * len(speed) and statistics.median(load) <= 40
+    print(f"{site}: {'usable' if speed and usable else 'NOT USABLE, the processor was not in its usual state'}")
 P
