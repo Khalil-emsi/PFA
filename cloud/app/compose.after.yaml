@@ -1,0 +1,39 @@
+# AFTER state (Sprint 5) for the cloud app server 10.20.2.10 (Portail Finance).
+# The app listens on 8000 for the gateway's oauth2-proxy only; it no longer serves :80.
+# Identity is asserted by the proxy (SSO + MFA + role). Compare cloud/app/compose.yaml.
+# The database still publishes 5432 here: attacks A3/A4 still reach it until Sprint 6
+# closes the network down to the required flows.
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: hr
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?}
+    ports:
+      - "5432:5432"
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "hr"]
+      interval: 3s
+      retries: 20
+
+  app:
+    build: ../../app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SITE_NAME: Portail Finance (site Cloud)
+      DATABASE_URL: postgresql://hr:${DB_PASSWORD:?}@db/hr
+      SECRET_KEY: ${SECRET_KEY:?}
+      APP_USER: ${APP_USER:?}
+      APP_PASSWORD: ${APP_PASSWORD:?}
+      TRUST_PROXY_AUTH: "1"
+    ports:
+      - "8000:8000"      # reached only by the gateway proxy (security group restricts it)
+
+volumes:
+  db:

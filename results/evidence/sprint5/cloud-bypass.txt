@@ -1,0 +1,8 @@
+# finance.pfa.lab gate (unauthenticated) -> 302 to SSO
+GET https://finance.pfa.lab/  ->  302 https://sso.pfa.lab/realms/pfa/protocol/openid-connect/auth?approval_prompt=force&client_id=finance-cloud&code_challenge=nJQTn14TSINJzlc_Xe9grQoATV_9WmWX1lJD5vT1Ovw&code_challenge_method=S256&redirect_uri=https%3A%2F%2Ffinance.pfa.lab%2Foauth2%2Fcallback&response_type=code&scope=openid+email+profile&state=_9eNE_-KqDZcNWIUjUW-NTQCgmqsDX2F5hv2Oi7tkzw%3A%2F
+
+# direct bypass attempts from the client (10.10.10.10) to the private app
+app:8000 blocked (dropped/timeout)
+app:7777 blocked (dropped/timeout)
+# the oauth2-proxy (gateway host 10.20.1.10) reaches the app:8000 upstream
+gateway->app:8000 -> 302

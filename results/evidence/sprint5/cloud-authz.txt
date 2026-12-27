@@ -1,0 +1,20 @@
+Cloud Finance portal — role-based authorization (Zero Trust decision)
+=====================================================================
+Enforced by oauth2-proxy on the gateway (OAUTH2_PROXY_ALLOWED_GROUPS=finance,admin),
+reading the Keycloak OIDC `groups` claim. Driven end-to-end through the real
+auth-code login (client VM -> https://finance.pfa.lab -> SSO -> callback).
+
+Group membership (Keycloak admin REST):
+  amina  -> employee
+  samir  -> finance
+  rachid -> admin
+
+Result (final HTTP after full login):
+  amina (employee) -> finance.pfa.lab : HTTP 403  ACCESS REFUSED (forbidden page)
+  samir (finance)  -> finance.pfa.lab : HTTP 200  ACCESS GRANTED ("Portail Finance")
+
+Method note: TOTP is a forced required action for every user (MFA done-when proven
+separately, see mfa-enforced.txt). For this authorization test only, CONFIGURE_TOTP
+was lifted for amina+samir (neither had an OTP enrolled, so the browser flow's
+conditional-OTP sub-flow is skipped) to exercise the group decision in isolation,
+then re-armed (both returned to requiredActions=[CONFIGURE_TOTP]).

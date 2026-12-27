@@ -20,7 +20,7 @@ td,th{padding:.4rem .8rem;text-align:left;border-bottom:1px solid #ccc}</style>
 <p><button>Se connecter</button></form>
 {% else %}
 <p>Connecté : {{ user }} · <a href="{{ url_for('export') }}">Exporter (CSV)</a> ·
-<a href="{{ url_for('logout') }}">Se déconnecter</a>
+<a href="{{ logout_url or url_for('logout') }}">Se déconnecter</a>
 <table><tr><th>Nom<th>Service<th>Salaire</tr>
 {% for r in rows %}<tr><td>{{ r[0] }}<td>{{ r[1] }}<td>{{ r[2] }}</tr>{% endfor %}</table>
 {% endif %}</html>"""
@@ -29,6 +29,25 @@ app = Flask(__name__)
 app.secret_key = os.environ["SECRET_KEY"]
 app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
 SITE = os.environ.get("SITE_NAME", "Portail RH")
+
+# AFTER state (Sprint 5): the identity is asserted by oauth2-proxy, which has already
+# checked SSO + MFA + role. The app trusts the signed-in user it forwards and skips its
+# own password form. Off by default, so the BEFORE state and the tests are unchanged.
+PROXY_AUTH = os.environ.get("TRUST_PROXY_AUTH") == "1"
+LOGOUT_URL = "/oauth2/sign_out" if PROXY_AUTH else None
+
+
+def current_user():
+    """The logged-in user, from the session or (AFTER) from the proxy's trusted header."""
+    if "user" in session:
+        return session["user"]
+    if PROXY_AUTH:
+        for header in ("X-Auth-Request-Preferred-Username", "X-Auth-Request-User", "X-Auth-Request-Email"):
+            forwarded = request.headers.get(header)
+            if forwarded:
+                session["user"] = forwarded
+                return forwarded
+    return None
 
 # One line per event on stdout: Wazuh reads these later.
 log = logging.getLogger("pfa")
@@ -81,18 +100,20 @@ def logout():
 
 @app.get("/")
 def index():
-    if "user" not in session:
+    user = current_user()
+    if not user:
         return redirect(url_for("login"))
-    return render_template_string(PAGE, site=SITE, rows=employees(), user=session["user"])
+    return render_template_string(PAGE, site=SITE, rows=employees(), user=user, logout_url=LOGOUT_URL)
 
 
 @app.get("/export.csv")
 def export():
-    if "user" not in session:
+    user = current_user()
+    if not user:
         return redirect(url_for("login"))
     out = io.StringIO()
     writer = csv.writer(out)
     writer.writerow(["name", "department", "salary"])
     writer.writerows(employees())
-    audit("export", session["user"])
+    audit("export", user)
     return Response(out.getvalue(), mimetype="text/csv")

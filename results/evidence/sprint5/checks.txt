@@ -1,0 +1,21 @@
+== Reachability and the SSO gate ==
+  PASS  rh.pfa.lab answers behind the proxy (302)
+  PASS  unauthenticated request is sent to SSO
+== Direct access to the app is closed (cannot bypass the proxy) ==
+  PASS  app :80 on the server VM refuses direct connections (000 rc=7)
+  PASS  https by IP without a lab name returns nothing (000 rc=56)
+== Keycloak realm enforces MFA and brute-force protection ==
+  PASS  obtained a Keycloak admin token
+  PASS  brute-force protection is on
+  PASS  every user must enrol TOTP (MFA required)
+== A failed login reaches Wazuh ==
+  PASS  Keycloak failed login raised Wazuh alert 100201 (x1)
+
+server-VM containers:
+server-oauth2-proxy-1  Up About a minute
+server-keycloak-1  Up 8 minutes
+server-nginx-1  Up 24 minutes
+server-app-1  Up 24 minutes
+server-db-1  Up 24 minutes (healthy)
+
+PASS=8  FAIL=0

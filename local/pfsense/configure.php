@@ -107,6 +107,15 @@ config_set_path('dhcpd', ['opt1' => [
 	'staticmap' => $leases,
 ]]);
 
+/* DNS resolver: lab names used by the AFTER state (Keycloak and the two portals).
+   DNS only; it changes nothing about the firewall or the containment rule. */
+config_set_path('unbound/enable', '');
+config_set_path('unbound/hosts', [
+	['host' => 'sso',     'domain' => 'pfa.lab', 'ip' => '10.10.20.10', 'descr' => 'Keycloak'],
+	['host' => 'rh',      'domain' => 'pfa.lab', 'ip' => '10.10.20.10', 'descr' => 'HR portal (local)'],
+	['host' => 'finance', 'domain' => 'pfa.lab', 'ip' => '10.20.1.10',  'descr' => 'Finance portal (cloud gateway)'],
+]);
+
 /* Firewall */
 // Every private address except the lab's own: this PC may be connected at home, at school or elsewhere.
 // The 10.x list is 10.0.0.0/8 without 10.10.0.0/16, 10.20.0.0/16 and 10.99.0.0/30.

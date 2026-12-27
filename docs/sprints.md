@@ -92,13 +92,13 @@ Seven sprints. One week each is a placeholder until the deadline is known. A spr
 
 **Goal:** no application opens without a verified identity and the right role.
 
-- [ ] Deploy Keycloak with HTTPS, using a lab certificate authority
-- [ ] Create the roles `employee`, `finance` and `admin`, with test users
-- [ ] Require MFA (one-time code) and enable brute-force protection
-- [ ] Put Nginx + oauth2-proxy in front of both apps
-- [ ] Map roles to applications
-- [ ] Close direct access to the apps
-- [ ] Send Keycloak login events to Wazuh
+- [x] Deploy Keycloak with HTTPS, using a lab certificate authority
+- [x] Create the roles `employee`, `finance` and `admin`, with test users
+- [x] Require MFA (one-time code) and enable brute-force protection
+- [x] Put Nginx + oauth2-proxy in front of both apps
+- [x] Map roles to applications
+- [x] Close direct access to the apps
+- [x] Send Keycloak login events to Wazuh
 
 **Done when:** password without MFA is refused; an `employee` is refused the finance app; the apps cannot be reached by bypassing the proxy; failed logins appear in Wazuh.
 

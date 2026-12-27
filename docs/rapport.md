@@ -293,7 +293,83 @@ Chaque attaque a été lancée 5 fois depuis Kali (10.10.10.66), le 27 décembre
 
 ## 11. Gestion des identités
 
-*À compléter pendant le Sprint 5.*
+Dans l'état APRÈS, aucune application ne s'ouvre sans une identité vérifiée et le bon rôle. L'autorité de décision est centralisée dans Keycloak ; l'application du verdict est répartie sur un proxy d'authentification devant chaque application.
+
+### Composants
+
+- **Keycloak** (serveur local, conteneur Docker) héberge le domaine `pfa` et sert de fournisseur d'identité OpenID Connect. Il est publié en HTTPS sous `sso.pfa.lab`.
+- **Autorité de certification de laboratoire** (`local/ca/`) : une CA racine propre au projet signe les certificats de `sso.pfa.lab` / `rh.pfa.lab` (serveur local) et de `finance.pfa.lab` (passerelle cloud). Son certificat racine est installé sur le poste client ; les navigateurs et les proxys font alors confiance à toute la chaîne, sans avertissement.
+- **Nginx + oauth2-proxy** devant chaque application : Nginx termine le TLS et refuse tout accès par IP (serveur par défaut → 444) ; oauth2-proxy impose la connexion OIDC et ne laisse passer que les groupes autorisés.
+- **Résolution de noms** : pfSense (Unbound) redirige `sso.pfa.lab` et `rh.pfa.lab` vers le serveur local et `finance.pfa.lab` vers la passerelle cloud.
+
+### Rôles et utilisateurs de test
+
+Les rôles sont portés par des **groupes** Keycloak, exposés dans la revendication `groups` du jeton d'identité et lus par oauth2-proxy.
+
+| Utilisateur | Groupe | MFA | Mot de passe |
+|---|---|---|---|
+| amina | employee | TOTP imposé | généré, dans `secrets/` |
+| samir | finance | TOTP imposé | généré, dans `secrets/` |
+| rachid | admin | TOTP imposé | généré, dans `secrets/` |
+
+### Matrice d'accès
+
+| Application | Nom | Groupes autorisés |
+|---|---|---|
+| RH (site local) | `rh.pfa.lab` | employee, finance, admin |
+| Portail Finance (site cloud) | `finance.pfa.lab` | finance, admin |
+
+Un `employee` entre donc dans l'application RH mais est refusé par le Portail Finance : c'est la décision Zero Trust caractéristique, un accès refusé non par le réseau mais par l'identité et le rôle.
+
+### MFA et protection contre la force brute
+
+Le domaine impose l'action `CONFIGURE_TOTP` par défaut à chaque utilisateur : un mot de passe correct ne suffit pas, l'utilisateur est renvoyé vers l'enrôlement puis la saisie d'un code à usage unique avant d'atteindre l'application. La protection contre la force brute est activée (verrouillage après 5 échecs, attente jusqu'à 900 s).
+
+### Séquence de connexion (Portail Finance)
+
+```
+Client                 Nginx/oauth2-proxy (passerelle)        Keycloak (sso.pfa.lab)        App (privée)
+  |  GET finance.pfa.lab/            |                                   |                         |
+  | -------------------------------> |                                   |                         |
+  |  302 vers SSO (PKCE S256)        |                                   |                         |
+  | <------------------------------- |                                   |                         |
+  |  mot de passe --> code TOTP ----------------------------------------> |                         |
+  |  code d'autorisation             |                                   |                         |
+  | -------------------------------> |  échange code+verifier --> jeton  |                         |
+  |                                  | --------------------------------> |                         |
+  |                                  |  verdict sur la revendication `groups`                      |
+  |                                  |     finance/admin -> 200, proxy vers l'app --------------->  |
+  |                                  |     employee      -> 403 (refusé par le proxy)              |
+  | <------------------------------- |                                   |                         |
+```
+
+### Envoi des connexions à Wazuh
+
+Keycloak écrit ses évènements (`org.keycloak.events`) dans un fichier journal lu par l'agent Wazuh du serveur. Un décodeur et des règles dédiés (`local/wazuh/keycloak-*.xml`) extraient le type d'évènement, le client, l'adresse IP et l'erreur :
+
+| Règle | Évènement | Niveau |
+|---|---|---|
+| 100201 | `LOGIN_ERROR` (échec d'authentification) | 5 |
+| 100202 | 5 échecs en 120 s depuis la même IP | 10 |
+| 100203 | `LOGIN` réussi | 3 |
+
+### Vérifications
+
+| Vérification | Résultat |
+|---|---|
+| Mot de passe correct sans MFA (amina, site RH) | renvoyé vers `CONFIGURE_TOTP`, l'application n'est jamais atteinte |
+| `employee` (amina) sur le Portail Finance | HTTP 403, accès refusé |
+| `finance` (samir) sur le Portail Finance | HTTP 200, page « Portail Finance » |
+| Accès direct à l'app, en contournant le proxy (client → app:8000) | bloqué (paquet rejeté) |
+| Accès par IP sans nom d'hôte | refusé (444 / rien) |
+| Échec de connexion Keycloak → alerte Wazuh | règle 100201, agent `pfa-server`, ~2 s après l'évènement |
+
+Les preuves sont dans `results/evidence/sprint5/`.
+
+### Difficultés rencontrées
+
+- oauth2-proxy demandait une portée `groups` que Keycloak ne connaissait pas comme portée cliente ; la revendication est finalement produite par un mapper de groupes attaché au client, et la portée demandée réduite à `openid email profile`.
+- Le contournement du proxy côté cloud : une règle de groupe de sécurité référençant le groupe de la passerelle laissait passer le trafic *relayé* par la passerelle (donc le site local) vers le port 8000 de l'app. Corrigé en n'autorisant que l'adresse hôte de la passerelle (`10.20.1.10/32`), sur laquelle oauth2-proxy est masqueradé par Docker, tandis que le trafic relayé conserve son adresse source réelle `10.10.x` et reste rejeté.
 
 ## 12. Segmentation et détection
 

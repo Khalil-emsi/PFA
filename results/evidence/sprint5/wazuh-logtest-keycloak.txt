@@ -1,0 +1,19 @@
+**Phase 1: Completed pre-decoding.
+	full event: '2026-12-27 19:26:50,304 WARN  [org.keycloak.events] (executor-thread-1) type="LOGIN_ERROR", realmId="c8d35150-1f5f-451d-b1ea-e0bd8e1fd46c", realmName="pfa", clientId="rh-local", userId="8ce8ed1e-5793-4909-8576-5463fe7c576d", ipAddress="10.10.10.10", error="invalid_user_credentials", auth_method="openid-connect", auth_type="code", redirect_uri="https://rh.pfa.lab/oauth2/callback", code_id="3H6rZVAUz4gK_zDm67lbHqaJ", username="amina"'
+	timestamp: '2026-12-27 19:26:50,304'
+
+**Phase 2: Completed decoding.
+	name: 'keycloak'
+	keycloak.clientId: 'rh-local'
+	keycloak.error: 'invalid_user_credentials'
+	keycloak.ipAddress: '10.10.10.10'
+	keycloak.type: 'LOGIN_ERROR'
+
+**Phase 3: Completed filtering (rules).
+	id: '100201'
+	level: '5'
+	description: 'Keycloak: echec d'authentification (client rh-local) depuis 10.10.10.10'
+	groups: '['keycloak', 'authentication_failed']'
+	firedtimes: '1'
+	mail: 'False'
+**Alert to be generated.

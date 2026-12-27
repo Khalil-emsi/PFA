@@ -1,0 +1,1 @@
+correct password for amina -> https://sso.pfa.lab/realms/pfa/login-actions/required-action?execution=CONFIGURE_TOTP&client_id=rh-local&tab_id=WV-st6Rru28&client_data=eyJydSI6Imh0dHBzOi8vcmgucGZhLmxhYi9vYXV0aDIvY2FsbGJhY2siLCJydCI6ImNvZGUiLCJzdCI6IjlTTDd4eVZtQzJzM21QQlZ2RkFDM2dOLWRCUnZwd2htXzgxUnJmc0dZRHM6LyJ9 (HTTP 200)

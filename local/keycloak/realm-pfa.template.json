@@ -1,0 +1,128 @@
+{
+  "realm": "pfa",
+  "displayName": "PFA Lab",
+  "enabled": true,
+
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "failureFactor": 5,
+  "maxFailureWaitSeconds": 900,
+  "waitIncrementSeconds": 60,
+  "quickLoginCheckMilliSeconds": 1000,
+  "minimumQuickLoginWaitSeconds": 60,
+
+  "eventsEnabled": true,
+  "eventsListeners": ["jboss-logging"],
+  "adminEventsEnabled": true,
+  "adminEventsDetailsEnabled": true,
+
+  "otpPolicyType": "totp",
+  "otpPolicyAlgorithm": "HmacSHA1",
+  "otpPolicyDigits": 6,
+  "otpPolicyPeriod": 30,
+  "otpPolicyLookAheadWindow": 1,
+
+  "requiredActions": [
+    {
+      "alias": "CONFIGURE_TOTP",
+      "name": "Configure OTP",
+      "providerId": "CONFIGURE_TOTP",
+      "enabled": true,
+      "defaultAction": true,
+      "priority": 10
+    }
+  ],
+
+  "groups": [
+    { "name": "employee" },
+    { "name": "finance" },
+    { "name": "admin" }
+  ],
+
+  "clients": [
+    {
+      "clientId": "rh-local",
+      "name": "Portail RH (site local)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "@RH_SECRET@",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["https://rh.pfa.lab/oauth2/callback"],
+      "webOrigins": ["https://rh.pfa.lab"],
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "consentRequired": false,
+          "config": {
+            "full.path": "false",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "claim.name": "groups"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "finance-cloud",
+      "name": "Portail Finance (site Cloud)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "@FIN_SECRET@",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["https://finance.pfa.lab/oauth2/callback"],
+      "webOrigins": ["https://finance.pfa.lab"],
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "consentRequired": false,
+          "config": {
+            "full.path": "false",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "claim.name": "groups"
+          }
+        }
+      ]
+    }
+  ],
+
+  "users": [
+    {
+      "username": "amina",
+      "enabled": true,
+      "firstName": "Amina", "lastName": "Alaoui",
+      "email": "amina@pfa.lab", "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "@PW_EMPLOYEE@", "temporary": false }],
+      "groups": ["/employee"],
+      "requiredActions": ["CONFIGURE_TOTP"]
+    },
+    {
+      "username": "samir",
+      "enabled": true,
+      "firstName": "Samir", "lastName": "Bennani",
+      "email": "samir@pfa.lab", "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "@PW_FINANCE@", "temporary": false }],
+      "groups": ["/finance"],
+      "requiredActions": ["CONFIGURE_TOTP"]
+    },
+    {
+      "username": "rachid",
+      "enabled": true,
+      "firstName": "Rachid", "lastName": "Idrissi",
+      "email": "rachid@pfa.lab", "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "@PW_ADMIN@", "temporary": false }],
+      "groups": ["/admin"],
+      "requiredActions": ["CONFIGURE_TOTP"]
+    }
+  ]
+}

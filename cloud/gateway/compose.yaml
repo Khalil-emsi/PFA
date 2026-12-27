@@ -1,0 +1,24 @@
+# AFTER state (Sprint 5): the cloud gateway (10.20.1.10) fronts the Finance portal.
+# Nginx terminates TLS for finance.pfa.lab; oauth2-proxy enforces SSO + MFA + the
+# finance/admin role, then forwards to the app on 10.20.2.10:8000 over the VPC.
+# Keycloak is reached across the WireGuard tunnel (sso.pfa.lab -> 10.10.20.10).
+services:
+  oauth2-proxy:
+    image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.2
+    restart: unless-stopped
+    env_file: [oauth2-finance.env]      # generated from secrets/ by identity.sh
+    extra_hosts:
+      - "sso.pfa.lab:10.10.20.10"        # Keycloak, over the tunnel
+    volumes:
+      - ./ca/lab-ca.crt:/etc/ssl/lab-ca.crt:ro
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    depends_on: [oauth2-proxy]
+    ports:
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./ca/lab-gateway.fullchain.crt:/etc/nginx/certs/server.crt:ro
+      - ./ca/lab-gateway.key:/etc/nginx/certs/server.key:ro
