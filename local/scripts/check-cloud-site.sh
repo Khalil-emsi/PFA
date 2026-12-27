@@ -7,7 +7,7 @@ on() { local port=$1; shift; timeout 30 bash "$here/lab-ssh.sh" "$port" "$@" 2>/
 cloud() { timeout 40 bash "$here/cloud-ssh.sh" "$@" 2>/dev/null | tr -d '\r'; }
 pf() { timeout 40 bash "$here/pfsense-ssh.sh" "$@" 2>/dev/null; }
 check() { if [ "$2" = "$3" ]; then echo "ok    $1"; else echo "FAIL  $1: expected '$2', got '$3'"; fi; }
-CLIENT=2211 KALI=2212 APP=10.20.2.10 HOME_ROUTER=192.168.1.254
+CLIENT=2211 KALI=2212 APP=10.20.2.10 HOME_ROUTER="$(bash "$here/home-router.sh")"
 # open = connected, blocked = no answer, refused = reached the machine but nothing listens
 probe() { echo "timeout 5 bash -c 'exec 3<>/dev/tcp/$1/$2' 2>/dev/null; case \$? in 0) echo open;; 124) echo blocked;; *) echo refused;; esac"; }
 

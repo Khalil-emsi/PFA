@@ -1,6 +1,6 @@
 # Where we stopped
 
-Savepoint of 26 December 2026, in the middle of Sprint 4. Git tag: `savepoint-sprint4`. Last complete sprint: 3, tag `sprint3-done`. VM snapshots: `wazuh-ready`, still current.
+Savepoint of 26 December 2026, in the middle of Sprint 4. Git tag: `savepoint-sprint4`. Last complete sprint: 3, tag `sprint3-done`. VM snapshots: `wazuh-ready`, and `wazuh-ready-2` for `pfa-wazuh`.
 
 ## State
 

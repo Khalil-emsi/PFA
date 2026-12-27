@@ -25,8 +25,8 @@ From Git Bash, at the project root:
 ```bash
 bash local/scripts/lab.sh start
 bash local/scripts/lab.sh stop
-bash local/scripts/check-local-site.sh      # 13 checks of the BEFORE state
-bash local/scripts/check-monitoring.sh      # 7 checks that events reach Wazuh
+bash local/scripts/check-local-site.sh      # 14 checks of the BEFORE state
+bash local/scripts/check-monitoring.sh      # checks that events reach Wazuh (7, or 12 with the cloud site)
 bash local/scripts/lab-ssh.sh 2212 'nmap --version'
 ```
 

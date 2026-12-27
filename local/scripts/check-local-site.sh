@@ -3,7 +3,7 @@
 here="$(dirname "$0")"; failed=0
 on() { local port=$1; shift; timeout 25 bash "$here/lab-ssh.sh" "$port" "$@" 2>/dev/null; }
 check() { if [ "$2" = "$3" ]; then echo "ok    $1"; else echo "FAIL  $1: expected '$2', got '$3'"; failed=1; fi; }
-SERVER=2210 CLIENT=2211 KALI=2212
+SERVER=2210 CLIENT=2211 KALI=2212 ROUTER="$(bash "$here/home-router.sh")"
 ips='ip -4 -br addr show scope global | grep -vE "docker|br-" | awk "{print \$3}" | xargs'
 # "open" if a TCP connection succeeds or is refused by a live host, "blocked" if nothing answers
 probe() { echo "timeout 4 bash -c 'exec 3<>/dev/tcp/$1/$2' 2>/dev/null; [ \$? -eq 124 ] && echo blocked || echo open"; }
@@ -19,7 +19,9 @@ check "client reaches the internet"    "200" "$(on $CLIENT 'curl -sL -m 10 -o /d
 check "Kali reaches server SSH"        "open" "$(on $KALI "$(probe 10.10.20.10 22)")"
 check "Kali reaches the admin zone"    "open" "$(on $KALI "$(probe 10.10.30.1 443)")"
 check "Kali cannot reach this PC"      "blocked" "$(on $KALI "$(probe 10.0.2.2 445)")"
-check "Kali cannot reach home network" "blocked" "$(on $KALI "$(probe 192.168.1.254 80)")"
-check "server cannot reach home network" "blocked" "$(on $SERVER "$(probe 192.168.1.254 80)")"
-check "firewall logs blocked attempts" "yes" "$(timeout 15 bash "$here/pfsense-ssh.sh" 'grep -q ",block,in,.*10.10.10.66,192.168.1.254," /var/log/filter.log && echo yes')"
+# This line proves that the router does answer, so that "blocked" means something
+check "home router answers this PC"    "open" "$(bash -c "$(probe $ROUTER 80)")"
+check "Kali cannot reach home network" "blocked" "$(on $KALI "$(probe $ROUTER 80)")"
+check "server cannot reach home network" "blocked" "$(on $SERVER "$(probe $ROUTER 80)")"
+check "firewall logs blocked attempts" "yes" "$(timeout 15 bash "$here/pfsense-ssh.sh" "grep -q ',block,in,.*10.10.10.66,$ROUTER,' /var/log/filter.log && echo yes")"
 exit $failed

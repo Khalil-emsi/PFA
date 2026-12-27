@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Installs the Wazuh agent on a Debian machine. Run as root; safe to run twice.
 set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive
 version=4.14.12-1 conf=/var/ossec/etc/ossec.conf
 if ! dpkg -s wazuh-agent >/dev/null 2>&1; then
   file=wazuh-agent_${version}_amd64.deb
