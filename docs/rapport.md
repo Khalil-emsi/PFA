@@ -265,9 +265,31 @@ Aucun paquet n'a été perdu.
 
 **Un biais détecté et corrigé.** Lors d'une première série, le temps d'affichage local est passé de 50 à 25 ms pendant une exécution. Des mesures complémentaires ont montré que des temps aussi courts apparaissaient quand Windows augmentait la vitesse du processeur, habituellement maintenue à 60 % de sa valeur nominale. Cette série a été écartée et les mesures ont été refaites en enregistrant l'état du processeur.
 
-### Scénarios d'attaque
+### Scénarios d'attaque, état AVANT
 
-*À compléter : scénarios A1 à A4.*
+Chaque attaque a été lancée 5 fois depuis Kali (10.10.10.66), le 27 décembre 2026. « Détecté » signifie que Wazuh a produit une alerte ; « collecté » signifie que l'événement a été archivé sans alerte. Les preuves (sorties des outils et extraits de Wazuh, sans mot de passe ni clé) sont dans `results/evidence/`.
+
+**Site local**
+
+| Attaque | Réussite | Résultat | Détection Wazuh |
+|---|---|---|---|
+| A1 balayage (zones serveurs et admin) | 5/5 | 4 hôtes, 12 ports ouverts | non — collecté (~500 événements par essai), aucune alerte |
+| A2 force brute SSH | 5/5 | mot de passe trouvé | oui — alerte en 2 à 8 s (règles 5760/5763) |
+| A2 force brute sur le formulaire de connexion | 5/5 | mot de passe trouvé | non — collecté (20 événements par essai), aucune alerte |
+
+**Site Cloud**
+
+| Attaque | Réussite | Résultat | Détection Wazuh |
+|---|---|---|---|
+| A1 balayage (sous-réseaux de la VPC) | 5/5 | 2 hôtes, 4 ports ouverts | non — collecté (~750 événements par essai), aucune alerte |
+| A2 force brute SSH (limitée à ~5 essais/min) | 5/5 | mot de passe trouvé | oui — alerte en quelques secondes |
+| A2 force brute formulaire (limitée à ~5 essais/min) | 5/5 | mot de passe trouvé | non — collecté (~20 événements par essai), aucune alerte |
+| A3 mouvement latéral (poste → serveur → base Cloud) | 5/5 | 2 machines atteintes sur 2 | partielle — seule la connexion SSH est signalée (règle 5715), pas l'accès à la base |
+| A4 exfiltration de la base Cloud | 5/5 | 200 lignes et la table des comptes (empreintes de mots de passe), 7,3 Ko | non — 2 événements collectés, aucune alerte |
+
+**Ce que l'état AVANT montre.** Depuis un seul poste compromis, l'attaquant balaie les deux sites, devine deux mots de passe faibles, rebondit jusqu'à la base de données du Cloud et en exfiltre le contenu, y compris les empreintes de mots de passe. Wazuh, avec ses règles par défaut, enregistre presque tout mais n'alerte que sur la force brute SSH. Le balayage, la force brute applicative et l'exfiltration passent sans alerte. C'est le point de départ que l'état APRÈS doit améliorer.
+
+**Limites et précautions.** La force brute contre le Cloud a été volontairement ralentie à quelques essais par minute, la politique d'AWS interdisant l'envoi massif de demandes de connexion ; la version rapide n'a servi que sur le site local. Les mots de passe des deux sites diffèrent, ce qui a été pris en compte. La « détection » du mouvement latéral correspond en réalité à la journalisation d'une connexion SSH réussie, pas à la reconnaissance d'une attaque. Enfin, un biais de mesure a été corrigé : l'outil d'aide interrogeait Wazuh avec `sudo`, et le serveur journalisait cette commande comme une alerte « sudo to ROOT » contenant le texte recherché ; l'outil ignore désormais sa propre empreinte.
 
 ## 11. Gestion des identités
 

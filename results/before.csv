@@ -14,3 +14,28 @@ local,A2-app,2,yes,10.10.20.10,10,no,,collected=20
 local,A2-app,3,yes,10.10.20.10,10,no,,collected=20
 local,A2-app,4,yes,10.10.20.10,10,no,,collected=20
 local,A2-app,5,yes,10.10.20.10,10,no,,collected=20
+cloud,A1,1,yes,2,4,no,,collected=732
+cloud,A1,2,yes,2,4,no,,collected=758
+cloud,A1,3,yes,2,4,no,,collected=797
+cloud,A1,4,yes,2,4,no,,collected=811
+cloud,A1,5,yes,2,4,no,,collected=710
+cloud,A3,1,yes,server+clouddb,2,yes,2,machines_reached=2
+cloud,A3,2,yes,server+clouddb,2,yes,2,machines_reached=2
+cloud,A3,3,yes,server+clouddb,2,yes,3,machines_reached=2
+cloud,A3,4,yes,server+clouddb,2,yes,3,machines_reached=2
+cloud,A3,5,yes,server+clouddb,2,yes,2,machines_reached=2
+cloud,A4,1,ok,clouddb,200rows/7286B,no,,collected=2
+cloud,A4,2,ok,clouddb,200rows/7286B,no,,collected=2
+cloud,A4,3,ok,clouddb,200rows/7286B,no,,collected=2
+cloud,A4,4,ok,clouddb,200rows/7286B,no,,collected=2
+cloud,A4,5,ok,clouddb,200rows/7286B,no,,collected=2
+cloud,A2-ssh,1,yes,10.20.2.10,10,yes,3,rate-limited ~5/min
+cloud,A2-ssh,2,yes,10.20.2.10,10,yes,3,rate-limited ~5/min
+cloud,A2-ssh,3,yes,10.20.2.10,10,yes,4,rate-limited ~5/min
+cloud,A2-ssh,4,yes,10.20.2.10,10,yes,4,rate-limited ~5/min
+cloud,A2-ssh,5,yes,10.20.2.10,10,yes,4,rate-limited ~5/min
+cloud,A2-app,1,yes,10.20.2.10,10,no,,rate-limited ~5/min; collected=20, not alerted
+cloud,A2-app,2,yes,10.20.2.10,10,no,,rate-limited ~5/min; collected=21, not alerted
+cloud,A2-app,3,yes,10.20.2.10,10,no,,rate-limited ~5/min; collected=20, not alerted
+cloud,A2-app,4,yes,10.20.2.10,10,no,,rate-limited ~5/min; collected=20, not alerted
+cloud,A2-app,5,yes,10.20.2.10,10,no,,rate-limited ~5/min; collected=20, not alerted

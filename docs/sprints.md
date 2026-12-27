@@ -68,7 +68,7 @@ Seven sprints. One week each is a placeholder until the deadline is known. A spr
 - [x] Install agents on both cloud instances: `cloud.sh agents`
 - [x] Send pfSense logs to Wazuh
 - [x] Synchronise the clocks of all machines, otherwise detection times are meaningless
-- [ ] Script the four attacks from Kali:
+- [x] Script the four attacks from Kali (`attacks/`):
 
 | ID | Attack | Measured |
 |---|---|---|
@@ -77,10 +77,10 @@ Seven sprints. One week each is a placeholder until the deadline is known. A spr
 | A3 | Lateral movement with a stolen password: client to server to cloud database | machines reached |
 | A4 | Exfiltration of the fake database | volume extracted |
 
-- [ ] Rate-limit A2 against the cloud: a few attempts per minute from a short word list, because AWS prohibits login request flooding. Run the fast version only against the local site
-- [ ] Run each attack 5 times; record success, detection and time to detection
+- [x] Rate-limit A2 against the cloud: ~5 attempts/min; the fast version only on the local site
+- [x] Run each attack 5 times; record success, detection and time to detection: `results/before.csv`, evidence in `results/evidence/`
 - [x] Measure tunnel throughput and latency, and app response time: see [results](../results/README.md)
-- [ ] Snapshot everything and tag the repository `before`
+- [x] Snapshot everything (VM snapshots `before`) and tag the repository `before`
 
 **Done when:** `results/before.csv` is complete and the scripts run without manual changes.
 

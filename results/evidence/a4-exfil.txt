@@ -1,0 +1,6 @@
+pg_dump of the cloud database (structure and size; data rows omitted):
+CREATE TABLE public.employees (
+CREATE TABLE public.users (
+COPY public.employees (id, name, department, salary) FROM stdin;
+COPY public.users (username, password_hash) FROM stdin;
+total size: 7286 bytes, 286 lines

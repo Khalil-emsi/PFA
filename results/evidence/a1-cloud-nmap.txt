@@ -1,0 +1,8 @@
+# Nmap 7.991 scan initiated Sun Dec 27 17:51:18 2026 as: /usr/lib/nmap/nmap -n -T4 --top-ports 200 --open -oG - 10.20.1.0/24 10.20.2.0/24
+Host: 10.20.1.10 ()	Status: Up
+Host: 10.20.1.10 ()	Ports: 22/open/tcp//ssh///	Ignored State: closed (199)
+Host: 10.20.2.10 ()	Status: Up
+Host: 10.20.2.10 ()	Ports: 22/open/tcp//ssh///, 80/open/tcp//http///, 5432/open/tcp//postgresql///	Ignored State: closed (197)
+# Nmap done at Sun Dec 27 17:51:34 2026 -- 512 IP addresses (3 hosts up) scanned in 15.47 seconds
+archived events from Kali in last 30 min:
+6881

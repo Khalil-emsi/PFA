@@ -1,6 +1,6 @@
 # Where we stopped
 
-Sprint 4 in progress, 27 December 2026. Last complete sprint: 3, tag `sprint3-done`. VM snapshots: `wazuh-ready`, `wazuh-ready-2` for `pfa-wazuh`, `containment-ready` for `pfa-pfsense`.
+Sprint 4 complete, 27 December 2026. Last complete sprint: 3, tag `sprint3-done`. VM snapshots: `wazuh-ready`, `wazuh-ready-2` for `pfa-wazuh`, `containment-ready` for `pfa-pfsense`.
 
 ## State
 
@@ -33,25 +33,16 @@ bash local/pfsense/apply.sh                # disables the tunnel
 bash local/scripts/lab.sh stop
 ```
 
-## Sprint 4, in progress
+## Sprint 4 complete
 
-**Done**
+All of Sprint 4 is done and measured: Wazuh on this PC collecting both sites, BEFORE performance ([results](../results/README.md)) and the four attacks ([results/before.csv](../results/before.csv), evidence in [results/evidence/](../results/evidence/)). VM snapshots `before`, git tag `before`.
 
-- Wazuh 4.14.12 runs on this PC, on `pfa-wazuh`: see [local-site.md](local-site.md#wazuh). It receives the logs of the server and of pfSense.
-- The machines were made smaller so that all five run together: 8.75 GB instead of 13 GB. Older VM snapshots still have the old sizes.
-- Keycloak was tested in advance: it fits on the server.
-- Both cloud servers report to Wazuh (`cloud.sh agents`), tested on 27 December 2026. All clocks are synchronised.
-- The BEFORE speed measurements are done, over the cable: see [results](../results/README.md).
-- The lab is now blocked from every outside private network, wherever this PC is connected (pfSense snapshot `containment-ready`).
-- The report is drafted in [rapport.md](rapport.md), except the state of the art and the attack results.
+**BEFORE, in one line:** from one compromised PC the attacker scans both sites, guesses two weak passwords, moves to the cloud database and exfiltrates it (including password hashes). With default rules Wazuh alerts only on the SSH brute force; the scan, the app login brute force and the exfiltration are collected but not alerted.
 
-**Close games and the browser before starting the lab**, and keep them closed during measurements.
+## Next: Sprint 5 (identity and access)
 
-**Next**
+Keycloak with MFA and roles, Nginx + oauth2-proxy in front of both apps. Can be prepared on a separate VM without disturbing the BEFORE snapshots. Do not change VM memory sizes, or the AFTER performance comparison breaks.
 
-1. The four attack scripts and the BEFORE results. **Not started.** They need the AWS site again.
-2. Snapshot everything and tag the repository `before`.
-
-If the tunnel stops: see [cloud-site.md](cloud-site.md#if-the-tunnel-stops).
+If the tunnel stops during a cloud session: see [cloud-site.md](cloud-site.md#if-the-tunnel-stops).
 
 The full list is in [sprints.md](sprints.md).

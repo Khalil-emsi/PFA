@@ -1,0 +1,6 @@
+App login failures from the brute force are archived (collected) but raise NO alert with default rules.
+Sample archived app events (user masked):
+pfa-app event=login_failed user='amina' src=10.10.10.66
+pfa-app event=login_failed user='amina' src=10.10.10.66
+pfa-app event=login_failed user='amina' src=10.10.10.66
+(these appear in archives.json only; no matching line in alerts.json)
