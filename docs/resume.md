@@ -1,6 +1,6 @@
 # Where we stopped
 
-Sprint 5 complete, 27 December 2026. Last tag: `before` (BEFORE state). VM snapshots: `wazuh-ready`, `wazuh-ready-2` for `pfa-wazuh`, `containment-ready` for `pfa-pfsense`.
+Sprint 6 complete (full AFTER state), 27 December 2026. Tags: `before`, `after`. VM snapshots: `before` and `after` on all five VMs (plus `pre-sprint6-segmentation` and `pre-suricata` rollback points on pfSense).
 
 ## State
 
@@ -57,9 +57,26 @@ Access matrix: `rh.pfa.lab` = employee, finance, admin; `finance.pfa.lab` = fina
 
 Note (AWS, fixed this session): the gateway ENI needs `source_dest_check = false` (now in `terraform/site/servers.tf`) or the local site cannot reach the cloud at all; and the app's port-8000 rule allows `10.20.1.10/32` (the gateway host), not the gateway security group, so the local site cannot bypass the proxy.
 
-## Next: Sprint 6 (segmentation and detection)
+## Sprint 6 complete
 
-Flow matrix, pfSense deny-by-default (allow admin first), AWS security groups down to the required flows, SSH from the admin zone only, Suricata alert→block, Wazuh rules for A1–A4 with an automatic block for A2, a Wazuh dashboard, then snapshot and tag `after`. Do not change VM memory sizes, or the AFTER performance comparison breaks.
+The full AFTER state. Flow matrix ([flows.md](flows.md)), pfSense deny-by-default per zone (admin allowed first), AWS security groups reduced to the same flows, SSH only from the ADMIN zone, Suricata IDS on USERS/em1 (alert mode, lean ruleset, forwarded to Wazuh), Wazuh rules for A1–A4 on both the pfSense and the Suricata path, automatic `firewall-drop` on A2, and an importable Wazuh dashboard. Evidence in [results/evidence/sprint6/](../results/evidence/sprint6/); report section 12 filled.
+
+**AFTER segmentation+detection, in one line:** every listed flow works and anything else is refused and logged; the four attacks are detected (A1 100310/100401, A2 100202, A3 100320, A4 100330), A2 brute force is auto-blocked, and 120 legitimate requests trigger no block and no false IDS alert.
+
+Deploy / redeploy the AFTER segmentation and detection (lab up, cloud up, tunnel connected):
+
+```bash
+bash local/pfsense/apply.sh                # deny-by-default firewall (pfSense reboots)
+cd terraform/site && ../../tools/terraform/terraform.exe apply   # AWS SG lockdown
+bash local/scripts/detection.sh            # Wazuh decoders/rules + A2 active response
+bash local/scripts/suricata.sh deploy && bash local/scripts/suricata.sh start
+bash local/scripts/suricata.sh forward-on && bash local/scripts/suricata.sh persist
+bash local/scripts/dashboard.sh            # import the Wazuh attack dashboard (global)
+```
+
+## Next: Sprint 7 (evaluation and defence)
+
+Re-run the four attacks 5× each into `results/after.csv`, repeat the performance measurements under the same conditions, produce the comparison charts (attacks blocked, detection time, performance cost), analyse what still gets through, finish the report and slides, record and rehearse the demo, then destroy AWS. Do not change VM memory sizes, or the AFTER performance comparison breaks.
 
 If the tunnel stops during a cloud session: see [cloud-site.md](cloud-site.md#if-the-tunnel-stops).
 
