@@ -5,7 +5,8 @@ Sprint 6 complete (full AFTER state), 27 December 2026. Tags: `before`, `after`.
 ## State
 
 - **Local site:** complete, shut down. 15 of 15 checks pass.
-- **AWS:** site deleted, nothing billable left. Only the budget alert remains.
+- **AWS:** site deleted at end of this session (`terraform destroy`, 22 resources), nothing billable left — verified no instances, EIPs or non-default VPCs in `eu-north-1`. Only the budget alert remains. **Ask before recreating it.**
+- **Local VMs:** left running in the AFTER state; `after` snapshot taken on all five. pfSense keeps the tunnel configured (no peer until AWS is rebuilt).
 - **Tunnel:** configured on pfSense, disabled until the cloud site exists again.
 - **Sprint 3:** complete. The cloud site was rebuilt from the code and passes its 11 checks: see [cloud-site.md](cloud-site.md#results).
 
@@ -55,7 +56,7 @@ bash local/scripts/check-identity.sh      # 8 local checks
 
 Access matrix: `rh.pfa.lab` = employee, finance, admin; `finance.pfa.lab` = finance, admin only.
 
-Note (AWS, fixed this session): the gateway ENI needs `source_dest_check = false` (now in `terraform/site/servers.tf`) or the local site cannot reach the cloud at all; and the app's port-8000 rule allows `10.20.1.10/32` (the gateway host), not the gateway security group, so the local site cannot bypass the proxy.
+Note (AWS): the gateway needs `source_dest_check = false` on `aws_network_interface.gateway` (`terraform/site/servers.tf`, ~line 74) or the local site cannot reach the cloud at all — it must NOT also be set on `aws_instance.gateway` (that conflicts with the ENI attachment and breaks `apply`/`destroy`). If a rebuilt gateway still can't be reached from the local site, disable it live as a fallback: `aws ec2 modify-network-interface-attribute --network-interface-id <eni> --no-source-dest-check --profile aws-toolkit --region eu-north-1`. The app's port-8000 rule allows `10.20.1.10/32` (the gateway host), not the gateway security group, so the local site cannot bypass the proxy.
 
 ## Sprint 6 complete
 

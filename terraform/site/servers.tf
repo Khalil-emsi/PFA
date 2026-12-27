@@ -86,7 +86,8 @@ resource "aws_instance" "gateway" {
   ami                         = data.aws_ami.debian.id
   instance_type               = "t3.micro"
   user_data_replace_on_change = true
-  source_dest_check           = false # it forwards traffic for the local site and NATs the private subnet
+  # source_dest_check is set on aws_network_interface.gateway (line ~74); it
+  # cannot also be set here when the instance attaches an explicit ENI.
   depends_on                  = [aws_eip.gateway, aws_route_table_association.public]
   tags                        = { Name = "pfa-gateway" }
 
