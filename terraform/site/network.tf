@@ -3,6 +3,7 @@ locals {
   public_cidr  = "10.20.1.0/24"
   private_cidr = "10.20.2.0/24"
   local_site   = "10.10.0.0/16"
+  admin_zone   = "10.10.30.0/24" # the only local zone allowed to SSH into the cloud (AFTER)
   tunnel_cidr  = "10.99.0.0/30"
   zone         = "eu-north-1a"
 }

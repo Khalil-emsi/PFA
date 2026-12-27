@@ -17,19 +17,20 @@ resource "aws_vpc_security_group_ingress_rule" "gateway_wireguard" {
 
 resource "aws_vpc_security_group_ingress_rule" "gateway_from_private" {
   security_group_id = aws_security_group.gateway.id
-  description       = "BEFORE: anything from the private subnet"
+  description       = "NAT: outbound/return traffic from the private subnet (gateway is the NAT instance)"
   cidr_ipv4         = local.private_cidr
   ip_protocol       = "-1"
 }
 
 resource "aws_vpc_security_group_egress_rule" "gateway_out" {
   security_group_id = aws_security_group.gateway.id
-  description       = "BEFORE: anything out"
+  description       = "Outbound (NAT for the private subnet, tunnel, updates)"
   cidr_ipv4         = "0.0.0.0/0"
   ip_protocol       = "-1"
 }
 
-# BEFORE state: trusts every machine of both sites. Sprint 6 narrows this down.
+# AFTER (Sprint 6): only the required flows. 8000 via the gateway host, SSH from the admin
+# zone, no database ingress; the broad local-site and tunnel trust of the BEFORE state is gone.
 resource "aws_security_group" "app" {
   name        = "pfa-app"
   description = "HR application and database"
@@ -62,32 +63,27 @@ resource "aws_vpc_security_group_ingress_rule" "app_from_vpc" {
   ip_protocol       = "-1"
 }
 
-resource "aws_vpc_security_group_ingress_rule" "app_db" {
-  for_each          = { local = local.local_site, tunnel = local.tunnel_cidr }
-  security_group_id = aws_security_group.app.id
-  description       = "PostgreSQL from ${each.key} (attacks A3/A4; closed in Sprint 6)"
-  cidr_ipv4         = each.value
-  ip_protocol       = "tcp"
-  from_port         = 5432
-  to_port           = 5432
-}
+# AFTER (Sprint 6): the database has no ingress rule of its own. PostgreSQL is reached
+# only by the app container over the Docker-internal network, so the A3/A4 path
+# (local site / tunnel -> cloud 5432) is closed.
 
 resource "aws_vpc_security_group_ingress_rule" "app_icmp" {
-  for_each          = { local = local.local_site, tunnel = local.tunnel_cidr }
+  for_each          = { admin = local.admin_zone, tunnel = local.tunnel_cidr }
   security_group_id = aws_security_group.app.id
-  description       = "ICMP from ${each.key}"
+  description       = "ICMP from ${each.key} (diagnostics)"
   cidr_ipv4         = each.value
   ip_protocol       = "icmp"
   from_port         = -1
   to_port           = -1
 }
 
-# SSH for management/deployment. Kept open to the sites in Sprint 5; Sprint 6 restricts
-# SSH to keys from the admin zone only.
+# AFTER (Sprint 6): SSH is keys only and restricted to the admin zone. The tunnel /30
+# is kept because the operator's deploy path (pfSense nc over the tunnel) originates
+# from pfSense's tunnel address 10.99.0.2.
 resource "aws_vpc_security_group_ingress_rule" "app_ssh" {
-  for_each          = { local = local.local_site, tunnel = local.tunnel_cidr }
+  for_each          = { admin = local.admin_zone, tunnel = local.tunnel_cidr }
   security_group_id = aws_security_group.app.id
-  description       = "SSH from ${each.key} (restricted to admin in Sprint 6)"
+  description       = "SSH from ${each.key}"
   cidr_ipv4         = each.value
   ip_protocol       = "tcp"
   from_port         = 22
@@ -96,7 +92,7 @@ resource "aws_vpc_security_group_ingress_rule" "app_ssh" {
 
 resource "aws_vpc_security_group_egress_rule" "app_out" {
   security_group_id = aws_security_group.app.id
-  description       = "BEFORE: anything out"
+  description       = "Outbound (updates, DNS, stateful replies)"
   cidr_ipv4         = "0.0.0.0/0"
   ip_protocol       = "-1"
 }

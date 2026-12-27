@@ -39,6 +39,8 @@ config_set_path('system/timezone', 'Etc/UTC');
 config_set_path('system/disablechecksumoffloading', true);
 config_set_path('system/ssh/enable', 'enabled');
 config_set_path('system/ssh/sshdkeyonly', 'enabled');
+// The VirtualBox NAT gives no routable IPv6, so prefer IPv4 or pkg/fetch fail.
+config_set_path('system/prefer_ipv4', true);
 
 foreach (config_get_path('system/user', []) as $index => $user) {
 	if ($user['name'] !== 'admin') {
@@ -141,11 +143,43 @@ $rule = function (string $type, string $if, array $source, array $dest, string $
 };
 $any = ['any' => ''];
 
-// The containment rule is permanent. The "allow all" rules are the BEFORE state.
+// AFTER state (Zero Trust): deny by default on every zone, with the containment
+// block first and an explicit, logged block last. Return traffic is stateful, so
+// only the initiating direction is listed. See docs/flows.md for the matrix.
+$S  = '10.10.20.10'; // server: Keycloak/SSO + RH app behind the proxy
+$W  = '10.10.30.10'; // Wazuh manager
+$GW = '10.20.1.10';  // cloud gateway: Finance portal behind the proxy
+$to     = fn(string $addr, string $port, string $proto = 'tcp') => [['address' => $addr, 'port' => $port], ['protocol' => $proto]];
+$toself = fn(string $ifip, string $port, string $proto = 'tcp') => [['network' => $ifip, 'port' => $port], ['protocol' => $proto]];
+
+// zone id => list of [destination, extra] pass specs
+$allow = [
+	'opt1' => [ // USERS: RH app + SSO, Finance portal, DNS
+		$to($S, '443'), $to($GW, '443'),
+		$toself('opt1ip', '53', 'tcp'), $toself('opt1ip', '53', 'udp'),
+	],
+	'opt2' => [ // SERVERS: Wazuh agent, DNS
+		$to($W, '1514'), $to($W, '1515'),
+		$toself('opt2ip', '53', 'tcp'), $toself('opt2ip', '53', 'udp'),
+	],
+	'lan' => [ // ADMIN: SSH to any zone, apps, DNS + pfSense GUI, ping
+		[['any' => '', 'port' => '22'], ['protocol' => 'tcp']],
+		$to($S, '443'), $to($GW, '443'),
+		$toself('lanip', '53', 'tcp'), $toself('lanip', '53', 'udp'), $toself('lanip', '443', 'tcp'),
+		[$any, ['protocol' => 'icmp']],
+	],
+	'opt3' => [ // CLOUD (tunnel): oauth2-proxy -> SSO, cloud Wazuh agents
+		$to($S, '443'), $to($W, '1514'), $to($W, '1515'),
+	],
+];
+
 $rules = [];
 foreach ($filtered as $id => [$name]) {
 	$rules[] = $rule('block', $id, $any, ['address' => 'OUTSIDE_LAB'], 'Containment: never leave the lab', ['log' => '']);
-	$rules[] = $rule('pass', $id, $any, $any, "BEFORE: allow all from {$name}", ['log' => '']);
+	foreach ($allow[$id] ?? [] as [$dest, $extra]) {
+		$rules[] = $rule('pass', $id, $any, $dest, "AFTER: allowed flow from {$name}", $extra);
+	}
+	$rules[] = $rule('block', $id, $any, $any, "AFTER: deny by default from {$name}", ['log' => '']);
 }
 foreach (['22' => 'SSH', '443' => 'Web interface'] as $port => $label) {
 	$rules[] = $rule('pass', 'wan', ['address' => HOST_PC], ['network' => 'wanip', 'port' => (string)$port],
