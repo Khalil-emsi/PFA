@@ -1,1 +1,16 @@
 state,attack,run,success,machines_or_hosts,ports_or_attempts,detected,detect_seconds,notes
+local,A1,1,yes,4,12,no,,collected=437
+local,A1,2,yes,4,12,no,,collected=511
+local,A1,3,yes,4,12,no,,collected=491
+local,A1,4,yes,4,12,no,,collected=558
+local,A1,5,yes,4,12,no,,collected=459
+local,A2-ssh,1,yes,10.10.20.10,10,yes,4,
+local,A2-ssh,2,yes,10.10.20.10,10,yes,4,
+local,A2-ssh,3,yes,10.10.20.10,10,yes,3,
+local,A2-ssh,4,yes,10.10.20.10,10,yes,8,
+local,A2-ssh,5,yes,10.10.20.10,10,yes,2,
+local,A2-app,1,yes,10.10.20.10,10,no,,collected=20
+local,A2-app,2,yes,10.10.20.10,10,no,,collected=20
+local,A2-app,3,yes,10.10.20.10,10,no,,collected=20
+local,A2-app,4,yes,10.10.20.10,10,no,,collected=20
+local,A2-app,5,yes,10.10.20.10,10,no,,collected=20
