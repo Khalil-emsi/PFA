@@ -1,0 +1,11 @@
+dashboard user: pfa (password in secrets/dashboard.env)
+"status":"OK"
+
+[import -> private tenant]
+{"successCount":6
+"success":true
+[reindex .kibana_110891_pfa_1 -> .kibana (global)]
+"updated":6
+"created":0
+"failures":[]}
+done — open https://10.10.30.10/app/dashboards and pick 'PFA — Detection des attaques (A1-A4)'
