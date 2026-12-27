@@ -40,8 +40,6 @@ bash local/scripts/lab.sh stop
 - Wazuh 4.14.12 runs on this PC, on `pfa-wazuh`: see [local-site.md](local-site.md#wazuh). It receives the logs of the server and of pfSense.
 - The machines were made smaller so that all five run together: 8.75 GB instead of 13 GB. Older VM snapshots still have the old sizes.
 - Keycloak was tested in advance: it fits on the server.
-- `measure-performance.sh` measures latency, throughput and the application's response time. Tried on the local site only; the trial results were deleted because Wazuh and Kali were off.
-
 - Both cloud servers report to Wazuh (`cloud.sh agents`), tested on 27 December 2026. All clocks are synchronised.
 - `measure-performance.sh` works on both sites. **No measurement has been kept yet**: the browser was open during the trials.
 - The lab is now blocked from every outside private network, wherever this PC is connected (pfSense snapshot `containment-ready`).
