@@ -25,7 +25,7 @@ From Git Bash, at the project root:
 ```bash
 bash local/scripts/lab.sh start
 bash local/scripts/lab.sh stop
-bash local/scripts/check-local-site.sh      # 14 checks of the BEFORE state
+bash local/scripts/check-local-site.sh      # 15 checks of the BEFORE state
 bash local/scripts/check-monitoring.sh      # checks that events reach Wazuh (7, or 12 with the cloud site)
 bash local/scripts/lab-ssh.sh 2212 'nmap --version'
 ```
@@ -38,7 +38,7 @@ Version CE 2.9.2, configured by `local/pfsense/configure.php`. Change the script
 
 | Rule | Purpose |
 |---|---|
-| Block and log every zone to `OUTSIDE_LAB` | **Permanent.** Kali can never reach this PC or the home network |
+| Block and log every zone to `OUTSIDE_LAB` | **Permanent.** Kali can never reach this PC or the network it is connected to, at home or elsewhere |
 | Allow and log everything else | The BEFORE state, replaced in Sprint 6 |
 | Allow this PC to pfSense SSH and web interface | Management |
 

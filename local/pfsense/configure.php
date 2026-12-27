@@ -108,10 +108,19 @@ config_set_path('dhcpd', ['opt1' => [
 ]]);
 
 /* Firewall */
+// Every private address except the lab's own: this PC may be connected at home, at school or elsewhere.
+// The 10.x list is 10.0.0.0/8 without 10.10.0.0/16, 10.20.0.0/16 and 10.99.0.0/30.
+$outside = preg_split('/\s+/', trim('
+	192.168.0.0/16 172.16.0.0/12 169.254.0.0/16 100.64.0.0/10
+	10.0.0.0/13 10.8.0.0/15 10.11.0.0/16 10.12.0.0/14 10.16.0.0/14 10.21.0.0/16
+	10.22.0.0/15 10.24.0.0/13 10.32.0.0/11 10.64.0.0/11 10.96.0.0/15 10.98.0.0/16
+	10.99.0.4/30 10.99.0.8/29 10.99.0.16/28 10.99.0.32/27 10.99.0.64/26 10.99.0.128/25
+	10.99.1.0/24 10.99.2.0/23 10.99.4.0/22 10.99.8.0/21 10.99.16.0/20 10.99.32.0/19
+	10.99.64.0/18 10.99.128.0/17 10.100.0.0/14 10.104.0.0/13 10.112.0.0/12 10.128.0.0/9
+'));
 config_set_path('aliases/alias', [[
-	'name' => 'OUTSIDE_LAB', 'type' => 'network',
-	'address' => '192.168.0.0/16 172.16.0.0/12 10.0.2.0/24',
-	'descr' => 'Home network and this PC', 'detail' => 'Home||Private||VirtualBox NAT',
+	'name' => 'OUTSIDE_LAB', 'type' => 'network', 'address' => implode(' ', $outside),
+	'descr' => 'Private networks outside the lab, and this PC', 'detail' => implode('||', $outside),
 ]]);
 
 $stamp = time();

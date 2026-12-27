@@ -23,5 +23,8 @@ check "Kali cannot reach this PC"      "blocked" "$(on $KALI "$(probe 10.0.2.2 4
 check "home router answers this PC"    "open" "$(bash -c "$(probe $ROUTER 80)")"
 check "Kali cannot reach home network" "blocked" "$(on $KALI "$(probe $ROUTER 80)")"
 check "server cannot reach home network" "blocked" "$(on $SERVER "$(probe $ROUTER 80)")"
+# Nothing answers at this address, so only the firewall log can prove the block
+on $KALI "$(probe 10.200.0.1 80)" >/dev/null
+check "Kali cannot reach other 10.x networks" "yes" "$(timeout 15 bash "$here/pfsense-ssh.sh" "tail -2000 /var/log/filter.log | grep -q ',block,in,.*10.10.10.66,10.200.0.1,' && echo yes")"
 check "firewall logs blocked attempts" "yes" "$(timeout 15 bash "$here/pfsense-ssh.sh" "grep -q ',block,in,.*10.10.10.66,$ROUTER,' /var/log/filter.log && echo yes")"
 exit $failed
