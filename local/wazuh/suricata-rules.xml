@@ -1,0 +1,47 @@
+<!--
+  Sprint 6 — Wazuh rules for the Suricata network IDS (USERS/em1 sensor).
+  These are the network-layer counterparts of the pfSense firewall rules in
+  attacks-rules.xml: a second, independent detection of the same attacks.
+  Alert only (no active response) — the plan asks for an automatic block for
+  A2 only, which the Keycloak path already provides (rule 100202).
+-->
+<group name="suricata,ids,attacks,">
+
+  <rule id="100400" level="3">
+    <decoded_as>suricata-lab</decoded_as>
+    <description>Suricata IDS event (USERS sensor)</description>
+  </rule>
+
+  <rule id="100401" level="8">
+    <if_sid>100400</if_sid>
+    <field name="suricata.sid">9000002</field>
+    <description>Suricata A1: TCP port scan on USERS from $(srcip)</description>
+    <group>attack_scan,</group>
+    <mitre><id>T1046</id></mitre>
+  </rule>
+
+  <rule id="100402" level="6">
+    <if_sid>100400</if_sid>
+    <field name="suricata.sid">9000001</field>
+    <description>Suricata A1: ICMP sweep on USERS from $(srcip)</description>
+    <group>attack_scan,</group>
+    <mitre><id>T1046</id></mitre>
+  </rule>
+
+  <rule id="100403" level="8">
+    <if_sid>100400</if_sid>
+    <field name="suricata.sid">9000003</field>
+    <description>Suricata A3: repeated SSH attempts (lateral) from $(srcip)</description>
+    <group>attack_lateral,</group>
+    <mitre><id>T1021.004</id></mitre>
+  </rule>
+
+  <rule id="100404" level="8">
+    <if_sid>100400</if_sid>
+    <field name="suricata.sid">9000004</field>
+    <description>Suricata A4: PostgreSQL connection (possible exfiltration) from $(srcip)</description>
+    <group>attack_exfil,</group>
+    <mitre><id>T1048</id></mitre>
+  </rule>
+
+</group>

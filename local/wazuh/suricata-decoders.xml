@@ -1,0 +1,17 @@
+<!--
+  Sprint 6 — decoder for the compact Suricata IDS alerts that the pfSense
+  sensor forwards to the Wazuh manager (see local/scripts/suricata.sh
+  forward-on). Each forwarded syslog line looks like:
+    suricata-lab: sid=9000002 src=10.10.10.66 dst=10.10.20.10 msg="LAB-A1 ..."
+  The IP is mapped to the standard srcip field so it reads like the rest of
+  the pipeline; the Suricata signature id goes to the dynamic suricata.sid.
+-->
+<decoder name="suricata-lab">
+  <program_name>suricata-lab</program_name>
+</decoder>
+
+<decoder name="suricata-lab-fields">
+  <parent>suricata-lab</parent>
+  <regex type="pcre2">sid=(\d+) src=(\S+) dst=(\S+) msg="([^"]+)"</regex>
+  <order>suricata.sid,srcip,dstip,suricata.msg</order>
+</decoder>

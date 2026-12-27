@@ -14,19 +14,21 @@ root="$(cd "$(dirname "$0")/../.." && pwd)"
 ssh_wazuh() { bash "$root/local/scripts/lab-ssh.sh" 2213 "$@"; }
 
 echo "pushing custom decoders and rules..."
-for f in keycloak-decoders pfsense-decoders; do
+for f in keycloak-decoders pfsense-decoders suricata-decoders; do
   ssh_wazuh "cat > /tmp/$f.xml" < "$root/local/wazuh/$f.xml"
 done
-for f in keycloak-rules attacks-rules; do
+for f in keycloak-rules attacks-rules suricata-rules; do
   ssh_wazuh "cat > /tmp/$f.xml" < "$root/local/wazuh/$f.xml"
 done
 
 ssh_wazuh 'sudo bash -s' <<'EOF'
 set -e
-cp /tmp/keycloak-decoders.xml /tmp/pfsense-decoders.xml /var/ossec/etc/decoders/
-cp /tmp/keycloak-rules.xml /tmp/attacks-rules.xml /var/ossec/etc/rules/
+cp /tmp/keycloak-decoders.xml /tmp/pfsense-decoders.xml /tmp/suricata-decoders.xml /var/ossec/etc/decoders/
+cp /tmp/keycloak-rules.xml /tmp/attacks-rules.xml /tmp/suricata-rules.xml /var/ossec/etc/rules/
 chown wazuh:wazuh /var/ossec/etc/decoders/keycloak-decoders.xml /var/ossec/etc/decoders/pfsense-decoders.xml \
-                  /var/ossec/etc/rules/keycloak-rules.xml /var/ossec/etc/rules/attacks-rules.xml
+                  /var/ossec/etc/decoders/suricata-decoders.xml \
+                  /var/ossec/etc/rules/keycloak-rules.xml /var/ossec/etc/rules/attacks-rules.xml \
+                  /var/ossec/etc/rules/suricata-rules.xml
 python3 - <<'PY'
 p="/var/ossec/etc/ossec.conf"; s=open(p).read(); changed=False
 # 1) user decoders before the built-ins
