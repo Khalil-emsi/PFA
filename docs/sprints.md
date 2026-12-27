@@ -117,7 +117,7 @@ Seven sprints. One week each is a placeholder until the deadline is known. A spr
 - [x] Enable Suricata in alert mode, remove false positives, then enable blocking
 - [x] Write Wazuh rules for A1 to A4 and an automatic block for A2
 - [x] Build the Wazuh dashboard
-- [ ] Snapshot everything and tag the repository `after`
+- [x] Snapshot everything and tag the repository `after`
 
 **Done when:** every listed flow works and any other is refused and logged; normal use for one hour triggers no blocking.
 
