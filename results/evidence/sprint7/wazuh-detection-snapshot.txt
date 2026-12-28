@@ -1,0 +1,17 @@
+Wazuh detection snapshot — Sprint 7 AFTER attacks (custom rules, last 24h)
+========================================================================
+rule  100320  x1272  [T1021.004   ] A3: lateral SSH attempt to 10.20.2.10 from 10.10.10.66 (blocked)
+rule  100310  x1221  [T1046       ] A1: port scan from 10.10.10.66 (multiple blocks at pfSense)
+rule  100404  x120   [T1048       ] Suricata A4: PostgreSQL connection (possible exfiltration) from 10.10.10.66
+rule  100330  x108   [T1048       ] A4: cloud database access attempt to 10.20.2.10 from 10.10.10.66 (blocked)
+rule  100401  x100   [T1046       ] Suricata A1: TCP port scan on USERS from 10.10.10.66
+rule  100402  x95    [T1046       ] Suricata A1: ICMP sweep on USERS from 10.10.10.66
+rule  100403  x27    [T1021.004   ] Suricata A3: repeated SSH attempts (lateral) from 10.10.10.66
+rule  100202  x1     [-           ] Keycloak: brute force probable depuis 10.10.10.10
+rule     651  x1     [-           ] Host Blocked by firewall-drop Active Response
+
+By source IP:
+  10.10.10.66      x2924
+  10.10.10.10      x10
+  10.10.20.10      x7
+  10.10.30.10      x4

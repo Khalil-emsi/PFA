@@ -1,0 +1,86 @@
+[
+    {
+        "Name": "pfa-gateway",
+        "Ingress": [
+            {
+                "proto": "-1",
+                "from": null,
+                "to": null,
+                "cidrs": [
+                    "10.20.2.0/24"
+                ],
+                "sgs": []
+            },
+            {
+                "proto": "udp",
+                "from": 51820,
+                "to": 51820,
+                "cidrs": [
+                    "0.0.0.0/0"
+                ],
+                "sgs": []
+            }
+        ]
+    },
+    {
+        "Name": "default",
+        "Ingress": [
+            {
+                "proto": "-1",
+                "from": null,
+                "to": null,
+                "cidrs": [],
+                "sgs": [
+                    "sg-0863591fe9c6e1067"
+                ]
+            }
+        ]
+    },
+    {
+        "Name": "default",
+        "Ingress": []
+    },
+    {
+        "Name": "pfa-app",
+        "Ingress": [
+            {
+                "proto": "-1",
+                "from": null,
+                "to": null,
+                "cidrs": [
+                    "10.20.0.0/16"
+                ],
+                "sgs": []
+            },
+            {
+                "proto": "tcp",
+                "from": 8000,
+                "to": 8000,
+                "cidrs": [
+                    "10.20.1.10/32"
+                ],
+                "sgs": []
+            },
+            {
+                "proto": "tcp",
+                "from": 22,
+                "to": 22,
+                "cidrs": [
+                    "10.10.30.0/24",
+                    "10.99.0.0/30"
+                ],
+                "sgs": []
+            },
+            {
+                "proto": "icmp",
+                "from": -1,
+                "to": -1,
+                "cidrs": [
+                    "10.10.30.0/24",
+                    "10.99.0.0/30"
+                ],
+                "sgs": []
+            }
+        ]
+    }
+]
