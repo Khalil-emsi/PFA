@@ -1,7 +1,5 @@
 # Conception et mise en œuvre d'une architecture réseau hybride sécurisée selon le modèle Zero Trust
 
-*Brouillon du rapport de PFA. Thème : la sécurité des architectures réseaux avancées et du Cloud. Les passages « À compléter » dépendent de travaux qui restent à faire.*
-
 ## 1. Introduction
 
 Beaucoup d'entreprises répartissent aujourd'hui leurs applications entre leurs propres locaux et le Cloud. Leur réseau n'a donc plus de frontière unique à défendre. Pourtant, le modèle classique repose encore sur cette frontière : ce qui est à l'extérieur est suspect, ce qui est à l'intérieur est considéré comme fiable.
@@ -25,11 +23,23 @@ Les mêmes attaques et les mêmes mesures de performance sont réalisées dans l
 
 ## 2. État de l'art
 
-*À compléter après lecture intégrale des sources listées dans [sources.md](sources.md). Plan prévu :*
+### 2.1. Du modèle périmétrique au Zero Trust
 
-1. *Du modèle périmétrique au Zero Trust : NIST SP 800-207 et publications de l'ANSSI*
-2. *Tunnels chiffrés entre un site et le Cloud : WireGuard et IPsec*
-3. *Évaluations expérimentales existantes et positionnement de ce projet*
+Pendant longtemps, la sécurité des réseaux a reposé sur la défense d'un périmètre : un pare-feu séparait l'extérieur, jugé hostile, de l'intérieur, jugé fiable ; un utilisateur distant rejoignait cet intérieur par un VPN. La mobilité des postes et l'hébergement d'une partie des applications dans le Cloud effacent ce périmètre unique : il n'existe plus de frontière nette à défendre.
+
+Le modèle Zero Trust répond à ce constat. Le document de référence, *Zero Trust Architecture* (NIST SP 800-207, 2020), en pose la règle centrale : aucune confiance n'est accordée en fonction de la seule position réseau. Chaque demande d'accès est évaluée individuellement, selon l'identité de l'utilisateur, l'état du poste et le contexte, puis appliquée par un point de décision (*Policy Decision Point*) et un point d'application (*Policy Enforcement Point*). Le texte énonce des principes directeurs : toutes les ressources sont identifiées, toute communication est protégée quelle que soit sa provenance, l'accès est accordé par session et au plus juste privilège, la politique est dynamique, et l'ensemble est surveillé en continu.
+
+En France, l'ANSSI précise cette approche (*Le modèle Zero Trust*, 2021 ; *Modèle Zero Trust : les fondamentaux*, 2025). Elle insiste sur deux points utiles à ce projet : le Zero Trust est une démarche, non un produit à acheter ; et il complète les défenses périmétriques plutôt qu'il ne les remplace, son adoption devant être progressive et s'appuyer sur une identité forte (authentification multifacteur), une segmentation fine et une journalisation centralisée. Des synthèses récentes de la recherche (Gambo et Almulhem, 2025 ; Weinberg et Cohen, 2024) confirment que l'identité est la pierre angulaire du modèle et que ses principales difficultés sont la micro-segmentation et le coût d'exploitation.
+
+### 2.2. Tunnels chiffrés entre un site et le Cloud
+
+Relier un site local à un site Cloud suppose un transport chiffré au-dessus d'Internet. Deux approches dominent. IPsec est mature, normalisé et très répandu, mais sa configuration est réputée complexe. WireGuard est plus récent : intégré au noyau, d'une base de code réduite, il s'appuie sur une cryptographie moderne (Curve25519, ChaCha20) et une configuration courte.
+
+Les évaluations expérimentales (Djuitcheu et al., 2025, sur WireGuard en conditions réelles ; Kannan et al., 2022, sur la comparaison des méthodes de tunnel et de chiffrement en environnement Cloud) montrent que les performances dépendent fortement de l'environnement et ne classent pas WireGuard systématiquement au-dessus d'IPsec. Le choix de WireGuard dans ce projet se justifie donc par son coût et sa simplicité — une configuration courte, facile à détruire et recréer à volonté avec le site Cloud — et non par une supériorité de débit.
+
+### 2.3. Positionnement du projet
+
+La littérature offre de nombreuses synthèses conceptuelles du Zero Trust et plusieurs bancs d'essai de tunnels chiffrés, mais, à notre connaissance, peu de travaux mesurent les *mêmes* attaques avant et après l'application du Zero Trust sur un réseau hybride complet. La contribution de ce projet est précisément là : un laboratoire hybride reproductible (site local pfSense + site AWS), évalué dans deux états — confiance implicite puis Zero Trust — contre quatre attaques (reconnaissance, force brute, mouvement latéral, exfiltration), en mesurant à la fois le blocage et la détection, ainsi que le coût en performance. L'apport est modeste mais entièrement fondé sur la mesure. Les tests respectent la politique de tests d'intrusion d'AWS (pas d'envoi massif de demandes de connexion, pas d'outil de commande et contrôle), d'où la limitation volontaire de la force brute côté Cloud.
 
 ## 3. Analyse des besoins
 
