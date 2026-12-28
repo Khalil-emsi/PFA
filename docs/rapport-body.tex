@@ -73,19 +73,18 @@ contrôle), d'où la limitation volontaire de la force brute côté Cloud.
 \section{Besoins fonctionnels}\label{besoins-fonctionnels}
 
 {
-\begin{longtable}[]{@{}
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
-\toprule\noalign{}
+\toprule
 \begin{minipage}[b]{\linewidth}\raggedright
 N°
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
 Besoin
 \end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
+\midrule
 F1 & Un employé consulte l'application RH hébergée sur le site local et
 celle hébergée dans le Cloud \\
 F2 & Les deux sites communiquent par un lien chiffré \\
@@ -93,31 +92,34 @@ F3 & Un utilisateur s'authentifie une seule fois, avec un second
 facteur \\
 F4 & L'accès à une application dépend du rôle de l'utilisateur \\
 F5 & Les événements de sécurité des deux sites sont centralisés \\
-\end{longtable}
+\bottomrule
+\end{tabular}
+\end{table}
 }
 
 \section{Besoins de sécurité}\label{besoins-de-suxe9curituxe9}
 
 {
-\begin{longtable}[]{@{}
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
-\toprule\noalign{}
+\toprule
 \begin{minipage}[b]{\linewidth}\raggedright
 N°
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
 Besoin
 \end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
+\midrule
 S1 & Aucun serveur applicatif n'est exposé directement sur Internet \\
 S2 & Tout flux non nécessaire est refusé et journalisé (état APRÈS) \\
 S3 & Les journaux conservent la véritable adresse source \\
 S4 & Les machines du laboratoire ne peuvent jamais atteindre un réseau
 réel \\
-\end{longtable}
+\bottomrule
+\end{tabular}
+\end{table}
 }
 
 \section{Contraintes}\label{contraintes}
@@ -151,15 +153,24 @@ Wazuh). Le site Cloud comprend un sous-réseau public, qui ne contient
 que la passerelle (10.20.1.0/24), et un sous-réseau privé, qui contient
 l'application RH et sa base PostgreSQL (10.20.2.0/24).
 
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{assets/architecture.png}
+\caption{Architecture du réseau hybride : sites local et Cloud reliés par un tunnel WireGuard chiffré}
+\label{fig:architecture}
+\end{figure}
+
 Les composants se répartissent les rôles définis par le modèle Zero
 Trust :
 
 {
-\begin{longtable}[]{@{}
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
-\toprule\noalign{}
+\toprule
 \begin{minipage}[b]{\linewidth}\raggedright
 Rôle
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
@@ -167,10 +178,7 @@ Composant
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
 État
 \end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
+\midrule
 Décider de l'accès & Keycloak : identité, second facteur, rôles &
 prévu \\
 Appliquer la décision aux applications & Nginx et oauth2-proxy &
@@ -179,7 +187,9 @@ Appliquer la décision au réseau & pfSense et groupes de sécurité AWS &
 en place, règles permissives (AVANT) \\
 Observer & Wazuh & en place \\
 Observer & Suricata & prévu \\
-\end{longtable}
+\bottomrule
+\end{tabular}
+\end{table}
 }
 
 \chapter{Site local}\label{site-local}
@@ -191,19 +201,20 @@ passage entre elles : tout échange entre deux zones est donc contrôlé et
 journalisé au même endroit.
 
 {
-\begin{longtable}[]{@{}llll@{}}
-\toprule\noalign{}
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}llll@{}}
+\toprule
 Machine & Zone & Adresse & Mémoire \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
+\midrule
 pfSense & toutes & première adresse de chaque zone & 1,5 Go \\
 Client & utilisateurs & 10.10.10.10 & 0,75 Go \\
 Kali, poste compromis & utilisateurs & 10.10.10.66 & 1 Go \\
 Serveur applicatif & serveurs & 10.10.20.10 & 1,5 Go \\
 Wazuh & administration & 10.10.30.10 & 4 Go \\
-\end{longtable}
+\bottomrule
+\end{tabular}
+\end{table}
 }
 
 Le premier dimensionnement demandait 13 Go de mémoire. Des mesures de
@@ -233,11 +244,13 @@ couvrait que les plages \texttt{192.168.0.0/\allowbreak{}16} et
 \section{Difficultés rencontrées}\label{difficultuxe9s-rencontruxe9es}
 
 {
-\begin{longtable}[]{@{}
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
-\toprule\noalign{}
+\toprule
 \begin{minipage}[b]{\linewidth}\raggedright
 Problème
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
@@ -245,10 +258,7 @@ Cause ou constat
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
 Solution
 \end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
+\midrule
 Le serveur se fige sous la charge, une fois pendant 310 s & Se produit
 avec 2 processeurs virtuels, VirtualBox fonctionnant en mode de repli &
 1 processeur par machine : aucun blocage pendant les tests de 60 s \\
@@ -256,7 +266,9 @@ Débit d'environ 2 Mbit/s à travers pfSense & Cartes réseau virtio &
 Cartes Intel 82540EM : environ 23 Mbit/s \\
 Wazuh ne démarre pas toujours & Délai de démarrage par défaut trop court
 pour cette machine & Délai porté à 10 minutes \\
-\end{longtable}
+\bottomrule
+\end{tabular}
+\end{table}
 }
 
 \chapter{Site Cloud et
@@ -277,12 +289,14 @@ réutiliser.
 \section{Choix techniques}\label{choix-techniques}
 
 {
-\begin{longtable}[]{@{}
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}@{}}
-\toprule\noalign{}
+\toprule
 \begin{minipage}[b]{\linewidth}\raggedright
 Besoin
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
@@ -292,10 +306,7 @@ Alternative écartée
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
 Raison
 \end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
+\midrule
 Relier les deux sites & WireGuard sur une petite instance & AWS
 Site-to-Site VPN & Le service géré est facturé à chaque heure de
 connexion \\
@@ -303,7 +314,9 @@ Accès sortant du sous-réseau privé & Traduction d'adresses sur la
 passerelle & AWS NAT Gateway & Coût \\
 Déploiement & Terraform & Console AWS & Reproductible, et supprimable
 après chaque séance \\
-\end{longtable}
+\bottomrule
+\end{tabular}
+\end{table}
 }
 
 pfSense établit lui-même le tunnel : aucun port n'est ouvert sur le
@@ -320,19 +333,18 @@ est donc supprimé à la fin de chaque séance.
 \section{Vérifications}\label{vuxe9rifications}
 
 {
-\begin{longtable}[]{@{}
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
-\toprule\noalign{}
+\toprule
 \begin{minipage}[b]{\linewidth}\raggedright
 Vérification
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
 Résultat
 \end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
+\midrule
 Création des 22 ressources AWS & 44 s \\
 Installation de l'application & 52 s \\
 Latence du tunnel, de pfSense au serveur applicatif & 74 ms en moyenne,
@@ -341,7 +353,9 @@ Ports TCP ouverts, vus d'Internet & 0 sur 1 050 testés \\
 Connexion capturée à l'intérieur du tunnel & lisible \\
 Même connexion capturée côté Internet & illisible, uniquement des
 paquets WireGuard \\
-\end{longtable}
+\bottomrule
+\end{tabular}
+\end{table}
 }
 
 La cinquième ligne montre une limite importante de l'état AVANT : le
@@ -367,23 +381,24 @@ déjà présente sur l'un des deux sites.
 Wazuh 4.14.12 centralise les journaux des deux sites.
 
 {
-\begin{longtable}[]{@{}
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
-\toprule\noalign{}
+\toprule
 \begin{minipage}[b]{\linewidth}\raggedright
 Source
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
 Transmission
 \end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
+\midrule
 Serveur local et serveurs AWS : système, SSH, application, base de
 données & agent Wazuh \\
 pfSense : pare-feu et système & syslog \\
-\end{longtable}
+\bottomrule
+\end{tabular}
+\end{table}
 }
 
 Dans l'état AVANT, Wazuh n'utilise que ses règles par défaut. Tous les
@@ -406,11 +421,13 @@ comptes utilisateurs et les serveurs des deux sites.
 pfSense et Wazuh.
 
 {
-\begin{longtable}[]{@{}
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
-\toprule\noalign{}
+\toprule
 \begin{minipage}[b]{\linewidth}\raggedright
 N°
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
@@ -418,17 +435,16 @@ Scénario
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
 Grandeur mesurée
 \end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
+\midrule
 A1 & Reconnaissance du réseau & machines et ports accessibles \\
 A2 & Recherche d'un mot de passe & réussite, nombre d'essais avant
 blocage \\
 A3 & Déplacement d'un site à l'autre avec un mot de passe volé &
 machines atteintes \\
 A4 & Extraction de la base de données & volume extrait \\
-\end{longtable}
+\bottomrule
+\end{tabular}
+\end{table}
 }
 
 \chapter{Méthode d'évaluation}\label{muxe9thode-duxe9valuation}
@@ -436,21 +452,20 @@ A4 & Extraction de la base de données & volume extrait \\
 \section{États comparés}\label{uxe9tats-comparuxe9s}
 
 {
-\begin{longtable}[]{@{}
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
-\toprule\noalign{}
+\toprule
 \begin{minipage}[b]{\linewidth}\raggedright
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
 AVANT : confiance implicite
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
 APRÈS : Zero Trust
 \end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
+\midrule
 Entre les zones & tout est autorisé & refus par défaut, exceptions
 explicites \\
 Applications & accès direct, mot de passe seul & proxy, authentification
@@ -462,7 +477,9 @@ réseau AWS & ports nécessaires uniquement \\
 Suricata & arrêté & alerte, puis blocage \\
 Wazuh & collecte, règles par défaut & règles dédiées et réponse
 automatique \\
-\end{longtable}
+\bottomrule
+\end{tabular}
+\end{table}
 }
 
 \section{Mesures de sécurité}\label{mesures-de-suxe9curituxe9}
@@ -475,18 +492,19 @@ réussite, la détection et le délai de détection.
 Un script mesure, depuis le poste client et pour chacun des deux sites :
 
 {
-\begin{longtable}[]{@{}ll@{}}
-\toprule\noalign{}
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}ll@{}}
+\toprule
 Mesure & Échantillons par exécution \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
+\midrule
 Latence & 50 \\
 Débit, dans chaque sens & 3 essais de 5 s \\
 Durée d'une connexion à l'application & 10 \\
 Durée d'affichage d'une page & 100 \\
-\end{longtable}
+\bottomrule
+\end{tabular}
+\end{table}
 }
 
 Tous les échantillons sont conservés, et pas seulement leur moyenne. Les
@@ -533,12 +551,14 @@ regroupées. Chaque valeur est une médiane ; la plage entre parenthèses
 va du minimum au maximum.
 
 {
-\begin{longtable}[]{@{}
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}@{}}
-\toprule\noalign{}
+\toprule
 \begin{minipage}[b]{\linewidth}\raggedright
 Mesure
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
@@ -548,10 +568,7 @@ Site AWS
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
 Échantillons par site
 \end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
+\midrule
 Latence & 2,7 ms (2,0 à 4,4) & 67,2 ms (66,5 à 131,0) & 150 \\
 Débit montant & 24,0 Mbit/s (23,1 à 26,1) & 9,5 Mbit/s (5,0 à 19,0) &
 9 \\
@@ -561,7 +578,9 @@ Connexion à l'application & 241 ms (211 à 558) & 252 ms (248 à 375) &
 30 \\
 Affichage d'une page & 48,5 ms (39,9 à 132,4) & 169,7 ms (160,2 à 185,8)
 & 300 \\
-\end{longtable}
+\bottomrule
+\end{tabular}
+\end{table}
 }
 
 Aucun paquet n'a été perdu.
@@ -605,12 +624,14 @@ clé) sont dans \texttt{results/\allowbreak{}evidence/\allowbreak{}}.
 \textbf{Site local}
 
 {
-\begin{longtable}[]{@{}
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}@{}}
-\toprule\noalign{}
+\toprule
 \begin{minipage}[b]{\linewidth}\raggedright
 Attaque
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
@@ -620,10 +641,7 @@ Résultat
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
 Détection Wazuh
 \end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
+\midrule
 A1 balayage (zones serveurs et admin) & 5/5 & 4 hôtes, 12 ports ouverts
 & non --- collecté (\textasciitilde500 événements par essai), aucune
 alerte \\
@@ -631,18 +649,22 @@ A2 force brute SSH & 5/5 & mot de passe trouvé & oui --- alerte en 2 à 8
 s (règles 5760/5763) \\
 A2 force brute sur le formulaire de connexion & 5/5 & mot de passe
 trouvé & non --- collecté (20 événements par essai), aucune alerte \\
-\end{longtable}
+\bottomrule
+\end{tabular}
+\end{table}
 }
 
 \textbf{Site Cloud}
 
 {
-\begin{longtable}[]{@{}
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}@{}}
-\toprule\noalign{}
+\toprule
 \begin{minipage}[b]{\linewidth}\raggedright
 Attaque
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
@@ -652,10 +674,7 @@ Résultat
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
 Détection Wazuh
 \end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
+\midrule
 A1 balayage (sous-réseaux de la VPC) & 5/5 & 2 hôtes, 4 ports ouverts &
 non --- collecté (\textasciitilde750 événements par essai), aucune
 alerte \\
@@ -670,7 +689,9 @@ atteintes sur 2 & partielle --- seule la connexion SSH est signalée
 A4 exfiltration de la base Cloud & 5/5 & 200 lignes et la table des
 comptes (empreintes de mots de passe), 7,3 Ko & non --- 2 événements
 collectés, aucune alerte \\
-\end{longtable}
+\bottomrule
+\end{tabular}
+\end{table}
 }
 
 \textbf{Ce que l'état AVANT montre.} Depuis un seul poste compromis,
@@ -734,33 +755,35 @@ revendication \texttt{groups} du jeton d'identité et lus par
 oauth2-proxy.
 
 {
-\begin{longtable}[]{@{}llll@{}}
-\toprule\noalign{}
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}llll@{}}
+\toprule
 Utilisateur & Groupe & MFA & Mot de passe \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
+\midrule
 amina & employee & TOTP imposé & généré, dans \texttt{secrets/\allowbreak{}} \\
 samir & finance & TOTP imposé & généré, dans \texttt{secrets/\allowbreak{}} \\
 rachid & admin & TOTP imposé & généré, dans \texttt{secrets/\allowbreak{}} \\
-\end{longtable}
+\bottomrule
+\end{tabular}
+\end{table}
 }
 
 \section{Matrice d'accès}\label{matrice-daccuxe8s}
 
 {
-\begin{longtable}[]{@{}lll@{}}
-\toprule\noalign{}
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}lll@{}}
+\toprule
 Application & Nom & Groupes autorisés \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
+\midrule
 RH (site local) & \texttt{rh.pfa.lab} & employee, finance, admin \\
 Portail Finance (site cloud) & \texttt{finance.pfa.lab} & finance,
 admin \\
-\end{longtable}
+\bottomrule
+\end{tabular}
+\end{table}
 }
 
 Un \texttt{employee} entre donc dans l'application RH mais est refusé
@@ -806,35 +829,35 @@ règles dédiés (\texttt{local/\allowbreak{}wazuh/\allowbreak{}keycloak-*.xml})
 d'évènement, le client, l'adresse IP et l'erreur :
 
 {
-\begin{longtable}[]{@{}lll@{}}
-\toprule\noalign{}
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}lll@{}}
+\toprule
 Règle & Évènement & Niveau \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
+\midrule
 100201 & \texttt{LOGIN\_ERROR} (échec d'authentification) & 5 \\
 100202 & 5 échecs en 120 s depuis la même IP & 10 \\
 100203 & \texttt{LOGIN} réussi & 3 \\
-\end{longtable}
+\bottomrule
+\end{tabular}
+\end{table}
 }
 
 \section{Vérifications}\label{vuxe9rifications-1}
 
 {
-\begin{longtable}[]{@{}
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
-\toprule\noalign{}
+\toprule
 \begin{minipage}[b]{\linewidth}\raggedright
 Vérification
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
 Résultat
 \end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
+\midrule
 Mot de passe correct sans MFA (amina, site RH) & renvoyé vers
 \texttt{CONFIGURE\_TOTP}, l'application n'est jamais atteinte \\
 \texttt{employee} (amina) sur le Portail Finance & HTTP 403, accès
@@ -846,7 +869,9 @@ bloqué (paquet rejeté) \\
 Accès par IP sans nom d'hôte & refusé (444 / rien) \\
 Échec de connexion Keycloak $\rightarrow$ alerte Wazuh & règle 100201, agent
 \texttt{pfa-server}, \textasciitilde2 s après l'évènement \\
-\end{longtable}
+\bottomrule
+\end{tabular}
+\end{table}
 }
 
 Les preuves sont dans \texttt{results/\allowbreak{}evidence/\allowbreak{}sprint5/\allowbreak{}}.
@@ -888,12 +913,14 @@ groups} AWS (cloud). La matrice complète est dans \texttt{docs/\allowbreak{}flo
 ; en résumé :
 
 {
-\begin{longtable}[]{@{}
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}@{}}
-\toprule\noalign{}
+\toprule
 \begin{minipage}[b]{\linewidth}\raggedright
 Source (zone)
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
@@ -903,10 +930,7 @@ Port
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
 Raison
 \end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
+\midrule
 USERS & serveur RH/SSO & 443 & portail RH + Keycloak (via proxy) \\
 USERS & passerelle cloud & 443 & portail Finance (via proxy) \\
 USERS / SERVERS / ADMIN & pfSense & 53 & DNS \\
@@ -916,7 +940,9 @@ ADMIN & serveur, passerelle & 443 & supervision, accès applicatif \\
 CLOUD (tunnel) & serveur RH/SSO & 443 & authentification du portail
 Finance \\
 cloud : passerelle & app privée & 8000 & proxy oauth2 $\rightarrow$ application \\
-\end{longtable}
+\bottomrule
+\end{tabular}
+\end{table}
 }
 
 Tout flux absent de cette liste est bloqué.
@@ -993,12 +1019,14 @@ où elle devient une alerte corrélée, doublon réseau des règles pare-feu.
 automatique}\label{duxe9tection-ruxe8gles-wazuh-et-ruxe9ponse-automatique}
 
 {
-\begin{longtable}[]{@{}
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}@{}}
-\toprule\noalign{}
+\toprule
 \begin{minipage}[b]{\linewidth}\raggedright
 Attaque
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
@@ -1008,10 +1036,7 @@ Source de la détection
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
 MITRE
 \end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
+\midrule
 A1 balayage & 100310 (pfSense), 100401 (Suricata) & blocages pare-feu /
 IDS & T1046 \\
 A2 force brute & 100201 $\rightarrow$ \textbf{100202} & journaux Keycloak & T1110 \\
@@ -1019,7 +1044,9 @@ A3 latéralisation & 100320 (pfSense), 100403 (Suricata) & SSH refusé &
 T1021.004 \\
 A4 exfiltration & 100330 (pfSense), 100404 (Suricata) & accès port 5432
 refusé & T1048 \\
-\end{longtable}
+\bottomrule
+\end{tabular}
+\end{table}
 }
 
 La \textbf{réponse automatique} est exigée pour A2 uniquement : à partir
@@ -1046,14 +1073,25 @@ automatiques). Il est livré sous forme d'objets importables
 (\texttt{local/\allowbreak{}wazuh/\allowbreak{}dashboard.ndjson}) et installé de façon
 reproductible par \texttt{local/\allowbreak{}scripts/\allowbreak{}dashboard.sh}.
 
+\IfFileExists{assets/wazuh-dashboard.png}{%
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{assets/wazuh-dashboard.png}
+\caption{Tableau de bord Wazuh : détection des attaques A1--A4 (règles déclenchées, sources par adresse IP, techniques MITRE ATT\&CK, blocages automatiques)}
+\label{fig:wazuh-dashboard}
+\end{figure}
+}{}
+
 \section{Vérification}\label{vuxe9rification}
 
 {
-\begin{longtable}[]{@{}
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
-\toprule\noalign{}
+\toprule
 \begin{minipage}[b]{\linewidth}\raggedright
 Critère
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
@@ -1061,10 +1099,7 @@ Résultat
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
 Preuve
 \end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
+\midrule
 Flux légitimes fonctionnels & RH 302, SSO 200, Finance 302, DNS OK &
 \texttt{segmentation.txt} \\
 Latéralisation refusée (Kali $\rightarrow$ :22, :5432) & bloquée &
@@ -1079,7 +1114,9 @@ A2 force brute $\rightarrow$ blocage auto & 100202 $\rightarrow$ 651 (firewall-d
 A3, A4 détectés & 100320, 100330 & \texttt{wazuh-attacks.txt} \\
 Usage normal $\rightarrow$ aucun blocage & 120 requêtes légitimes, 0 blocage, 0 faux
 positif IDS & \texttt{soak-no-false-blocking.txt} \\
-\end{longtable}
+\bottomrule
+\end{tabular}
+\end{table}
 }
 
 Toutes les preuves sont dans \texttt{results/\allowbreak{}evidence/\allowbreak{}sprint6/\allowbreak{}}.
@@ -1112,12 +1149,14 @@ La performance se mesure alors sur le seul chemin légitime : l'accès
 HTTPS au portail.
 
 {
-\begin{longtable}[]{@{}
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}@{}}
-\toprule\noalign{}
+\toprule
 \begin{minipage}[b]{\linewidth}\raggedright
 Mesure (chemin légitime)
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
@@ -1127,14 +1166,13 @@ Site Cloud
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
 Échantillons/site
 \end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
+\midrule
 Temps d'accès au portail (redirection 302 vers le SSO, HTTPS) & 35,0 ms
 (29,7 à 191,1) & 78,9 ms (78,4 à 93,7) & 10 \\
 État du processeur pendant la mesure & utilisable & utilisable & 277 \\
-\end{longtable}
+\bottomrule
+\end{tabular}
+\end{table}
 }
 
 \emph{Rappel AVANT (sondes différentes, pour ordre de grandeur) :
@@ -1165,12 +1203,14 @@ du pare-feu).
 \textbf{Site local}
 
 {
-\begin{longtable}[]{@{}
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}@{}}
-\toprule\noalign{}
+\toprule
 \begin{minipage}[b]{\linewidth}\raggedright
 Attaque
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
@@ -1180,10 +1220,7 @@ Résultat
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
 Détection Wazuh
 \end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
+\midrule
 A1 balayage (zones serveurs et admin) & scan lancé 5/5 & \textbf{1 hôte,
 1 port} (le portail SSO en :443) --- contre 4 hôtes / 12 ports AVANT &
 \textbf{oui} --- alerte en $\leq$ 9 s (règle 100310 pare-feu + Suricata
@@ -1194,18 +1231,22 @@ serveur:22 est refusé par pfSense & \textbf{oui} --- alerte \textless{}
 A2 force brute formulaire & \textbf{0/5} & \textbf{bloqué} : USERS $\rightarrow$
 serveur:80 refusé ; le formulaire local a été remplacé par le SSO (:443)
 & \textbf{oui} --- alerte \textless{} 1 s sur le rejet \\
-\end{longtable}
+\bottomrule
+\end{tabular}
+\end{table}
 }
 
 \textbf{Site Cloud}
 
 {
-\begin{longtable}[]{@{}
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}@{}}
-\toprule\noalign{}
+\toprule
 \begin{minipage}[b]{\linewidth}\raggedright
 Attaque
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
@@ -1215,10 +1256,7 @@ Résultat
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
 Détection Wazuh
 \end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
+\midrule
 A1 balayage (sous-réseaux de la VPC) & scan lancé 5/5 & \textbf{0 hôte,
 0 port} --- contre 2 hôtes / 4 ports AVANT & \textbf{oui} --- alerte en
 $\leq$ 9 s (100310 + Suricata, T1046) \\
@@ -1234,7 +1272,9 @@ règle 100320 (ATT\&CK T1021.004) + Suricata 100403 \\
 A4 exfiltration de la base Cloud & \textbf{0/5} & \textbf{bloqué} : 0
 ligne, 0 octet ; la base (5432) est injoignable depuis un poste USERS &
 \textbf{oui} --- règle 100330 + Suricata 100404 (ATT\&CK T1048) \\
-\end{longtable}
+\bottomrule
+\end{tabular}
+\end{table}
 }
 
 Sur l'ensemble de la campagne, Wazuh a produit \textbf{2 924 alertes}
@@ -1248,21 +1288,20 @@ détail par règle et par IP est dans
 \section{Comparaison AVANT / APRÈS}\label{comparaison-avant-apruxe8s}
 
 {
-\begin{longtable}[]{@{}
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
-\toprule\noalign{}
+\toprule
 \begin{minipage}[b]{\linewidth}\raggedright
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
 AVANT (confiance implicite)
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
 APRÈS (Zero Trust)
 \end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
+\midrule
 Attaques de compromission réussies (A2, A3, A4) & 100 \% & \textbf{0
 \%} \\
 Surface vue au balayage (local) & 4 hôtes, 12 ports & 1 hôte, 1 port \\
@@ -1272,7 +1311,9 @@ Exfiltration & 200 lignes + empreintes, 7,3 Ko & 0 \\
 Attaques détectées & 2 sur 5 (force brute SSH, latéral) & \textbf{5 sur
 5} \\
 Délai de détection & 2 à 8 s (quand détecté) & \textless{} 1 s à 9 s \\
-\end{longtable}
+\bottomrule
+\end{tabular}
+\end{table}
 }
 
 \begin{figure}

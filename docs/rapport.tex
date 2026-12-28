@@ -44,6 +44,12 @@
 \renewcommand{\headrulewidth}{0.4pt}
 \setlength{\parskip}{0.6em}
 \setlength{\parindent}{0pt}
+% ---- float placement: keep data tables whole, let text fill the page ----
+\setcounter{topnumber}{4}
+\setcounter{totalnumber}{6}
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.75}
 \captionsetup[figure]{skip=4pt}
 \hyphenation{Zero-Trust Keycloak Suricata WireGuard}
 
@@ -104,15 +110,30 @@
 
 \chapter*{Remerciements}
 \addcontentsline{toc}{chapter}{Remerciements}
-Nous remercions sincèrement Mme Loubna Chaibi, notre encadrante, pour son
-accompagnement, ses conseils et sa disponibilité tout au long de ce projet.
+Au terme de ce projet de fin d'année, nous tenons à exprimer notre profonde
+gratitude à toutes les personnes qui ont contribué, de près ou de loin, à son
+aboutissement.
 
-Nous remercions également l'ensemble des enseignants de l'EMSI, et en
-particulier ceux de la filière Cybersécurité et Infrastructures Réseaux, pour
-la formation qu'ils nous ont apportée.
+Nous remercions tout d'abord, et très sincèrement, notre encadrante Mme Loubna
+Chaibi, pour la confiance qu'elle nous a accordée, pour ses conseils avisés, sa
+rigueur et sa disponibilité tout au long de ce travail. Ses orientations nous
+ont permis de garder le cap, de surmonter les difficultés rencontrées et de
+donner à ce projet sa cohérence.
 
-Enfin, nous remercions les membres du jury d'avoir accepté d'évaluer ce
-travail, ainsi que nos familles et nos camarades pour leur soutien.
+Nous adressons également nos remerciements à l'ensemble du corps professoral et
+administratif de l'École Marocaine des Sciences de l'Ingénieur (EMSI), et en
+particulier aux enseignants de la filière Cybersécurité et Infrastructures
+Réseaux (5CIR), dont la formation, à la fois exigeante et complète, constitue le
+socle sur lequel repose l'ensemble de ce travail.
+
+Nos remerciements vont tout particulièrement aux membres du jury, qui nous font
+l'honneur d'évaluer ce projet ; nous leur sommes reconnaissants du temps et de
+l'attention qu'ils voudront bien y consacrer.
+
+Enfin, nous ne saurions oublier nos familles, pour leur soutien constant et
+leurs encouragements, ainsi que nos camarades de promotion, dont l'entraide a
+accompagné chacune des étapes de notre parcours. Que toutes et tous trouvent ici
+l'expression de notre sincère reconnaissance.
 
 \chapter*{Résumé}
 \addcontentsline{toc}{chapter}{Résumé}
@@ -166,6 +187,11 @@ on the legitimate path (35~ms locally, about 79~ms to the Cloud).
 WireGuard, Keycloak, Suricata, Wazuh, penetration testing.
 
 \tableofcontents
+
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{Table des figures}
+\listoffigures
 
 % =========================== BODY ===========================
 \clearpage
@@ -246,5 +272,122 @@ ici.
 \bibitem{awspentest} AWS, \textit{Penetration Testing Policy}.
   \url{https://aws.amazon.com/security/penetration-testing/}
 \end{thebibliography}
+
+% =========================== ANNEXES ===========================
+\appendix
+
+\chapter{Matrice des flux autorisés (état APRÈS)}
+
+L'état APRÈS applique une politique de moindre privilège : seuls les flux
+ci-dessous sont autorisés, tout le reste est refusé par défaut et journalisé. Le
+retour des connexions établies est implicite (pare-feu à états). La même liste
+est appliquée sur pfSense (site local) et sur les groupes de sécurité AWS (site
+Cloud). La version de référence est dans \texttt{docs/flows.md}.
+
+\textbf{Site local --- pfSense}
+
+\begin{center}
+{\small\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}c l l l p{4.9cm}@{}}
+\toprule
+\# & Source & Destination & Port & Raison \\
+\midrule
+1 & USERS & serveur 10.10.20.10 & tcp 443 & application RH et SSO (Keycloak) \\
+2 & USERS & passerelle 10.20.1.10 & tcp 443 & Portail Finance (Cloud) \\
+3 & USERS & pfSense & 53 & résolution de noms (DNS) \\
+4 & SERVERS & Wazuh 10.10.30.10 & tcp 1514--1515 & agent Wazuh $\rightarrow$ gestionnaire \\
+5 & SERVERS & pfSense & 53 & résolution de noms (DNS) \\
+6 & ADMIN & toute zone & tcp 22 & administration SSH (clés uniquement) \\
+7 & ADMIN & serveur 10.10.20.10 & tcp 443 & accès aux applications \\
+8 & ADMIN & passerelle 10.20.1.10 & tcp 443 & accès au Portail Finance \\
+9 & ADMIN & pfSense & 53, 443 & DNS et interface web de pfSense \\
+10 & ADMIN & toute destination & icmp & diagnostic (ping) \\
+11 & CLOUD & serveur 10.10.20.10 & tcp 443 & oauth2-proxy $\rightarrow$ SSO (jeton) \\
+12 & CLOUD & Wazuh 10.10.30.10 & tcp 1514--1515 & agents Wazuh du Cloud \\
+13 & hôte (WAN) & pfSense (WAN) & tcp 22, 443 & administration depuis l'hôte \\
+14 & hôte (WAN) & pfSense (WAN) & tcp 2210--2213 & consoles SSH hors-bande des VM \\
+\bottomrule
+\end{tabular}}
+\end{center}
+
+\textbf{Site Cloud --- groupes de sécurité AWS}
+
+\begin{center}
+\begin{tabular}{@{}l l p{4.3cm} p{5.0cm}@{}}
+\toprule
+Ressource & Port & Depuis & Raison \\
+\midrule
+passerelle & udp 51820 & 0.0.0.0/0 & tunnel WireGuard \\
+passerelle & tcp 22 & ADMIN (via le tunnel) & administration SSH \\
+application & tcp 8000 & hôte passerelle 10.20.1.10/32 & Portail Finance, par le proxy uniquement \\
+application & tcp 22 & ADMIN (via le tunnel) & administration SSH \\
+application & tout & VPC 10.20.0.0/16 & proxy de la passerelle et retour NAT \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Par rapport à l'état AVANT, ont été supprimées : l'ouverture du port 5432
+(PostgreSQL) et du port 22 à tout le site local et au tunnel, ainsi que
+l'ouverture du port 8000 au groupe de sécurité de la passerelle (qui laissait le
+trafic relayé contourner le proxy). La base de données n'a plus aucune règle
+d'entrée propre.
+
+\chapter{Règles de détection et correspondance MITRE ATT\&CK}
+
+Chaque attaque est couverte par une ou plusieurs règles Wazuh, alimentées par
+les blocages de pfSense et par l'IDS Suricata. Seule la force brute (A2)
+déclenche une réponse automatique, pour ne pas bloquer une action légitime.
+
+\begin{center}
+\begin{tabular}{@{}l p{3.3cm} p{2.9cm} l p{3.0cm}@{}}
+\toprule
+Attaque & Règles Wazuh & Source & MITRE & Réponse \\
+\midrule
+A1 Reconnaissance & 100310, 100401, 100402 & pare-feu, Suricata & T1046 & alerte \\
+A2 Force brute & 100201 $\rightarrow$ 100202 & journaux Keycloak & T1110 & \texttt{firewall-drop} (651), 600 s \\
+A3 Mouvement latéral & 100320, 100403 & SSH refusé, Suricata & T1021.004 & alerte \\
+A4 Exfiltration & 100330, 100404 & accès 5432 refusé & T1048 & alerte \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Règles Keycloak (force brute applicative).}
+
+\begin{center}
+\begin{tabular}{@{}l p{8.0cm} l@{}}
+\toprule
+Règle & Évènement & Niveau \\
+\midrule
+100201 & \texttt{LOGIN\_ERROR} (échec d'authentification) & 5 \\
+100202 & 5 échecs en 120 s depuis la même adresse IP & 10 \\
+100203 & \texttt{LOGIN} réussi & 3 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\chapter{Organisation du dépôt et index des preuves}
+
+Le projet est intégralement versionné : \url{https://github.com/Khalil-emsi/PFA}.
+Deux étiquettes git figent les deux états comparés --- \texttt{before} (confiance
+implicite) et \texttt{after} (Zero Trust) --- auxquelles correspondent des
+instantanés VirtualBox du même nom sur les cinq machines. Les données brutes sont
+dans \texttt{results/before.csv}, \texttt{results/after.csv} et
+\texttt{results/performance.csv} ; toutes les preuves (sorties d'outils et
+extraits Wazuh, sans mot de passe ni clé) sont rangées par sprint :
+
+\begin{center}
+\begin{tabular}{@{}l p{9.3cm}@{}}
+\toprule
+Dossier & Contenu \\
+\midrule
+\texttt{evidence/sprint5/} & Identités : SSO, MFA, matrice d'accès (Keycloak, oauth2-proxy) \\
+\texttt{evidence/sprint6/} & Segmentation et détection : pfSense, groupes de sécurité, Suricata, règles Wazuh \\
+\texttt{evidence/sprint7/} & État APRÈS : attaques rejouées, instantanés AWS, captures des VM \\
+\texttt{evidence/sprint7/charts/} & Graphiques AVANT/APRÈS (compromission, exposition, détection, délai, latence) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent Les chemins ci-dessus sont relatifs à \texttt{results/}.
 
 \end{document}
