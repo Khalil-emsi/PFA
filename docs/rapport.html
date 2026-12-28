@@ -1,0 +1,1315 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Rapport de projet — Architecture Zero Trust hybride</title>
+<style>
+  @page { size: A4; margin: 20mm 20mm 18mm 20mm; }
+  @page :first { margin: 0; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: Georgia, "Times New Roman", serif; font-size: 11.2pt;
+         line-height: 1.5; color: #1a1a1a; margin: 0; }
+
+  /* ---- Title page ---- */
+  .cover { height: 297mm; box-sizing: border-box; padding: 24mm 22mm 20mm 22mm;
+            display: flex; flex-direction: column; page-break-after: always; }
+  .cover .logos { display: flex; justify-content: space-between; align-items: center; }
+  .cover .logos img.emsi { height: 20mm; }
+  .cover .logos img.honoris { height: 15mm; }
+  .cover .rule { border: none; border-top: 2px solid #11325e; margin: 10mm 0 0 0; }
+  .cover .center { flex: 1; display: flex; flex-direction: column;
+                    justify-content: center; text-align: center; }
+  .cover .kind { font-size: 12pt; letter-spacing: 3px; text-transform: uppercase;
+                  color: #11325e; font-family: Calibri, Arial, sans-serif; margin-bottom: 6mm; }
+  .cover h1 { font-size: 23pt; line-height: 1.35; color: #11325e; margin: 0 0 8mm 0;
+               font-weight: 700; }
+  .cover .sub { font-size: 12pt; color: #444; font-style: italic; margin-bottom: 14mm; }
+  .cover .meta { font-size: 12.5pt; color: #222; }
+  .cover .meta .lbl { font-family: Calibri, Arial, sans-serif; font-size: 9.5pt;
+                       letter-spacing: 2px; text-transform: uppercase; color: #11325e; }
+  .cover .authors { font-size: 14pt; font-weight: 700; margin: 2mm 0 1mm 0; }
+  .cover .foot { text-align: center; font-family: Calibri, Arial, sans-serif;
+                  font-size: 10.5pt; color: #555; }
+  .cover .foot .school { font-weight: 700; color: #11325e; }
+
+  /* ---- TOC ---- */
+  .toc-page { page-break-after: always; padding-top: 4mm; }
+  .toc-page h2 { font-size: 16pt; color: #11325e; border-bottom: 1.5px solid #11325e;
+                  padding-bottom: 2mm; }
+  .toc ul { list-style: none; padding-left: 5mm; }
+  .toc > ul { padding-left: 0; }
+  .toc li { margin: 1.3mm 0; }
+  .toc a { text-decoration: none; color: #1a1a1a; }
+  .toc > ul > li > a { font-weight: 700; color: #11325e; }
+
+  /* ---- Body ---- */
+  h2 { font-size: 15.5pt; color: #11325e; margin-top: 9mm; margin-bottom: 3mm;
+        padding-bottom: 1.5mm; border-bottom: 1px solid #c9d4e4; page-break-after: avoid; }
+  h3 { font-size: 12.5pt; color: #1b4079; margin-top: 6mm; margin-bottom: 2mm;
+        page-break-after: avoid; }
+  h4 { font-size: 11.5pt; color: #1b4079; margin-top: 4mm; margin-bottom: 1.5mm; }
+  p { margin: 0 0 2.6mm 0; text-align: justify; }
+  ul, ol { margin: 0 0 3mm 0; }
+  li { margin: 0.8mm 0; }
+  code { font-family: "Courier New", monospace; font-size: 9.6pt;
+          background: #eef1f6; padding: 0 2px; border-radius: 2px; }
+  pre { background: #f4f6fa; border: 1px solid #d8dfea; border-radius: 4px;
+         padding: 3mm; overflow-x: auto; page-break-inside: avoid; }
+  pre code { background: none; padding: 0; font-size: 9pt; }
+  table { border-collapse: collapse; width: 100%; margin: 3mm 0 4mm 0;
+           font-size: 10pt; page-break-inside: avoid; }
+  th, td { border: 1px solid #c3cddc; padding: 1.6mm 2.4mm; text-align: left;
+            vertical-align: top; }
+  th { background: #11325e; color: #fff; font-family: Calibri, Arial, sans-serif;
+        font-weight: 600; }
+  tr:nth-child(even) td { background: #f3f6fb; }
+  img { max-width: 100%; height: auto; display: block; margin: 3mm auto 2mm auto;
+         page-break-inside: avoid; border: 1px solid #e2e7f0; }
+  blockquote { margin: 3mm 0; padding: 1mm 4mm; color: #444; border-left: 3px solid #c9d4e4;
+                font-style: italic; }
+  strong { color: #11121a; }
+  a { color: #1b4079; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <div class="logos">
+    <img class="emsi" src="assets/emsi.png" alt="EMSI">
+    <img class="honoris" src="assets/honoris.png" alt="Honoris United Universities">
+  </div>
+  <hr class="rule">
+  <div class="center">
+    <div class="kind">Projet de fin d'année</div>
+    <h1>Conception et mise en œuvre d'une architecture réseau hybride sécurisée selon le modèle Zero Trust</h1>
+    <div class="sub">La sécurité des architectures réseaux avancées et du Cloud</div>
+    <div class="meta">
+      <div class="lbl">Réalisé par</div>
+      <div class="authors">Walid Benhachimi &nbsp;&middot;&nbsp; Khalil Aaraba</div>
+      <div style="height:7mm"></div>
+      <div class="lbl">Encadré par</div>
+      <div style="font-size:12.5pt; margin-top:1mm">Mme Loubna Chaibi</div>
+    </div>
+  </div>
+  <div class="foot">
+    <div class="school">École Marocaine des Sciences de l'Ingénieur — EMSI</div>
+    <div>Membre de Honoris United Universities &nbsp;&middot;&nbsp; Année universitaire 2025 – 2026</div>
+  </div>
+</section>
+
+<section class="toc-page">
+  <h2>Sommaire</h2>
+  <nav class="toc"><div class="toc">
+<ul>
+<li><a href="#1-introduction">1. Introduction</a><ul>
+<li><a href="#problematique">Problématique</a></li>
+<li><a href="#demarche">Démarche</a></li>
+</ul>
+</li>
+<li><a href="#2-etat-de-lart">2. État de l'art</a><ul>
+<li><a href="#21-du-modele-perimetrique-au-zero-trust">2.1. Du modèle périmétrique au Zero Trust</a></li>
+<li><a href="#22-tunnels-chiffres-entre-un-site-et-le-cloud">2.2. Tunnels chiffrés entre un site et le Cloud</a></li>
+<li><a href="#23-positionnement-du-projet">2.3. Positionnement du projet</a></li>
+</ul>
+</li>
+<li><a href="#3-analyse-des-besoins">3. Analyse des besoins</a><ul>
+<li><a href="#besoins-fonctionnels">Besoins fonctionnels</a></li>
+<li><a href="#besoins-de-securite">Besoins de sécurité</a></li>
+<li><a href="#contraintes">Contraintes</a></li>
+<li><a href="#hors-du-perimetre">Hors du périmètre</a></li>
+</ul>
+</li>
+<li><a href="#4-architecture-generale">4. Architecture générale</a></li>
+<li><a href="#5-site-local">5. Site local</a><ul>
+<li><a href="#zones-et-machines">Zones et machines</a></li>
+<li><a href="#application-protegee">Application protégée</a></li>
+<li><a href="#confinement-du-laboratoire">Confinement du laboratoire</a></li>
+<li><a href="#difficultes-rencontrees">Difficultés rencontrées</a></li>
+</ul>
+</li>
+<li><a href="#6-site-cloud-et-interconnexion">6. Site Cloud et interconnexion</a><ul>
+<li><a href="#architecture-aws">Architecture AWS</a></li>
+<li><a href="#choix-techniques">Choix techniques</a></li>
+<li><a href="#cout">Coût</a></li>
+<li><a href="#verifications">Vérifications</a></li>
+<li><a href="#limites">Limites</a></li>
+</ul>
+</li>
+<li><a href="#7-supervision">7. Supervision</a></li>
+<li><a href="#8-modele-de-menace">8. Modèle de menace</a></li>
+<li><a href="#9-methode-devaluation">9. Méthode d'évaluation</a><ul>
+<li><a href="#etats-compares">États comparés</a></li>
+<li><a href="#mesures-de-securite">Mesures de sécurité</a></li>
+<li><a href="#mesures-de-performance">Mesures de performance</a></li>
+<li><a href="#conditions-a-respecter">Conditions à respecter</a></li>
+<li><a href="#cadre-des-tests">Cadre des tests</a></li>
+<li><a href="#portee-des-resultats">Portée des résultats</a></li>
+</ul>
+</li>
+<li><a href="#10-resultats-avant">10. Résultats AVANT</a><ul>
+<li><a href="#performance">Performance</a></li>
+<li><a href="#scenarios-dattaque-etat-avant">Scénarios d'attaque, état AVANT</a></li>
+</ul>
+</li>
+<li><a href="#11-gestion-des-identites">11. Gestion des identités</a><ul>
+<li><a href="#composants">Composants</a></li>
+<li><a href="#roles-et-utilisateurs-de-test">Rôles et utilisateurs de test</a></li>
+<li><a href="#matrice-dacces">Matrice d'accès</a></li>
+<li><a href="#mfa-et-protection-contre-la-force-brute">MFA et protection contre la force brute</a></li>
+<li><a href="#sequence-de-connexion-portail-finance">Séquence de connexion (Portail Finance)</a></li>
+<li><a href="#envoi-des-connexions-a-wazuh">Envoi des connexions à Wazuh</a></li>
+<li><a href="#verifications_1">Vérifications</a></li>
+<li><a href="#difficultes-rencontrees_1">Difficultés rencontrées</a></li>
+</ul>
+</li>
+<li><a href="#12-segmentation-et-detection">12. Segmentation et détection</a><ul>
+<li><a href="#121-matrice-des-flux">12.1. Matrice des flux</a></li>
+<li><a href="#122-segmentation-locale-pfsense">12.2. Segmentation locale (pfSense)</a></li>
+<li><a href="#123-segmentation-cloud-aws-security-groups">12.3. Segmentation cloud (AWS security groups)</a></li>
+<li><a href="#124-detection-suricata-ids-reseau">12.4. Détection — Suricata (IDS réseau)</a></li>
+<li><a href="#125-detection-regles-wazuh-et-reponse-automatique">12.5. Détection — règles Wazuh et réponse automatique</a></li>
+<li><a href="#126-tableau-de-bord-wazuh">12.6. Tableau de bord Wazuh</a></li>
+<li><a href="#127-verification">12.7. Vérification</a></li>
+</ul>
+</li>
+<li><a href="#13-resultats-apres-discussion-et-conclusion">13. Résultats APRÈS, discussion et conclusion</a><ul>
+<li><a href="#131-performance">13.1. Performance</a></li>
+<li><a href="#132-scenarios-dattaque-etat-apres">13.2. Scénarios d'attaque, état APRÈS</a></li>
+<li><a href="#133-comparaison-avant-apres">13.3. Comparaison AVANT / APRÈS</a></li>
+<li><a href="#134-ce-qui-passe-encore-et-pourquoi">13.4. Ce qui passe encore, et pourquoi</a></li>
+<li><a href="#135-limites-et-precautions">13.5. Limites et précautions</a></li>
+<li><a href="#136-conclusion">13.6. Conclusion</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</nav>
+</section>
+
+<main>
+<h2 id="1-introduction">1. Introduction</h2>
+<p>Beaucoup d'entreprises répartissent aujourd'hui leurs applications entre leurs propres locaux et le Cloud. Leur réseau n'a donc plus de frontière unique à défendre. Pourtant, le modèle classique repose encore sur cette frontière : ce qui est à l'extérieur est suspect, ce qui est à l'intérieur est considéré comme fiable.</p>
+<p>Ce modèle a une faiblesse connue. Si un attaquant prend le contrôle d'un seul poste interne, il hérite de la confiance accordée à ce poste et peut chercher à atteindre les serveurs, puis le Cloud.</p>
+<p>Le modèle Zero Trust supprime cette confiance implicite. Être connecté au réseau interne ne donne aucun droit : chaque accès doit être autorisé selon l'identité de l'utilisateur et la ressource demandée.</p>
+<h3 id="problematique">Problématique</h3>
+<blockquote>
+<p>Dans quelle mesure le modèle Zero Trust réduit-il ce qu'un attaquant peut atteindre depuis un poste compromis, et à quel coût en performance ?</p>
+</blockquote>
+<h3 id="demarche">Démarche</h3>
+<p>Nous construisons un réseau hybride complet, composé d'un site local et d'un site AWS, puis nous l'évaluons dans deux états :</p>
+<ul>
+<li><strong>AVANT :</strong> tout ce qui est interne est considéré comme fiable ;</li>
+<li><strong>APRÈS :</strong> les principes Zero Trust sont appliqués.</li>
+</ul>
+<p>Les mêmes attaques et les mêmes mesures de performance sont réalisées dans les deux états. La réponse à la problématique s'appuie ainsi sur des mesures et non sur des affirmations.</p>
+<h2 id="2-etat-de-lart">2. État de l'art</h2>
+<h3 id="21-du-modele-perimetrique-au-zero-trust">2.1. Du modèle périmétrique au Zero Trust</h3>
+<p>Pendant longtemps, la sécurité des réseaux a reposé sur la défense d'un périmètre : un pare-feu séparait l'extérieur, jugé hostile, de l'intérieur, jugé fiable ; un utilisateur distant rejoignait cet intérieur par un VPN. La mobilité des postes et l'hébergement d'une partie des applications dans le Cloud effacent ce périmètre unique : il n'existe plus de frontière nette à défendre.</p>
+<p>Le modèle Zero Trust répond à ce constat. Le document de référence, <em>Zero Trust Architecture</em> (NIST SP 800-207, 2020), en pose la règle centrale : aucune confiance n'est accordée en fonction de la seule position réseau. Chaque demande d'accès est évaluée individuellement, selon l'identité de l'utilisateur, l'état du poste et le contexte, puis appliquée par un point de décision (<em>Policy Decision Point</em>) et un point d'application (<em>Policy Enforcement Point</em>). Le texte énonce des principes directeurs : toutes les ressources sont identifiées, toute communication est protégée quelle que soit sa provenance, l'accès est accordé par session et au plus juste privilège, la politique est dynamique, et l'ensemble est surveillé en continu.</p>
+<p>En France, l'ANSSI précise cette approche (<em>Le modèle Zero Trust</em>, 2021 ; <em>Modèle Zero Trust : les fondamentaux</em>, 2025). Elle insiste sur deux points utiles à ce projet : le Zero Trust est une démarche, non un produit à acheter ; et il complète les défenses périmétriques plutôt qu'il ne les remplace, son adoption devant être progressive et s'appuyer sur une identité forte (authentification multifacteur), une segmentation fine et une journalisation centralisée. Des synthèses récentes de la recherche (Gambo et Almulhem, 2025 ; Weinberg et Cohen, 2024) confirment que l'identité est la pierre angulaire du modèle et que ses principales difficultés sont la micro-segmentation et le coût d'exploitation.</p>
+<h3 id="22-tunnels-chiffres-entre-un-site-et-le-cloud">2.2. Tunnels chiffrés entre un site et le Cloud</h3>
+<p>Relier un site local à un site Cloud suppose un transport chiffré au-dessus d'Internet. Deux approches dominent. IPsec est mature, normalisé et très répandu, mais sa configuration est réputée complexe. WireGuard est plus récent : intégré au noyau, d'une base de code réduite, il s'appuie sur une cryptographie moderne (Curve25519, ChaCha20) et une configuration courte.</p>
+<p>Les évaluations expérimentales (Djuitcheu et al., 2025, sur WireGuard en conditions réelles ; Kannan et al., 2022, sur la comparaison des méthodes de tunnel et de chiffrement en environnement Cloud) montrent que les performances dépendent fortement de l'environnement et ne classent pas WireGuard systématiquement au-dessus d'IPsec. Le choix de WireGuard dans ce projet se justifie donc par son coût et sa simplicité — une configuration courte, facile à détruire et recréer à volonté avec le site Cloud — et non par une supériorité de débit.</p>
+<h3 id="23-positionnement-du-projet">2.3. Positionnement du projet</h3>
+<p>La littérature offre de nombreuses synthèses conceptuelles du Zero Trust et plusieurs bancs d'essai de tunnels chiffrés, mais, à notre connaissance, peu de travaux mesurent les <em>mêmes</em> attaques avant et après l'application du Zero Trust sur un réseau hybride complet. La contribution de ce projet est précisément là : un laboratoire hybride reproductible (site local pfSense + site AWS), évalué dans deux états — confiance implicite puis Zero Trust — contre quatre attaques (reconnaissance, force brute, mouvement latéral, exfiltration), en mesurant à la fois le blocage et la détection, ainsi que le coût en performance. L'apport est modeste mais entièrement fondé sur la mesure. Les tests respectent la politique de tests d'intrusion d'AWS (pas d'envoi massif de demandes de connexion, pas d'outil de commande et contrôle), d'où la limitation volontaire de la force brute côté Cloud.</p>
+<h2 id="3-analyse-des-besoins">3. Analyse des besoins</h2>
+<h3 id="besoins-fonctionnels">Besoins fonctionnels</h3>
+<table>
+<thead>
+<tr>
+<th>N°</th>
+<th>Besoin</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>F1</td>
+<td>Un employé consulte l'application RH hébergée sur le site local et celle hébergée dans le Cloud</td>
+</tr>
+<tr>
+<td>F2</td>
+<td>Les deux sites communiquent par un lien chiffré</td>
+</tr>
+<tr>
+<td>F3</td>
+<td>Un utilisateur s'authentifie une seule fois, avec un second facteur</td>
+</tr>
+<tr>
+<td>F4</td>
+<td>L'accès à une application dépend du rôle de l'utilisateur</td>
+</tr>
+<tr>
+<td>F5</td>
+<td>Les événements de sécurité des deux sites sont centralisés</td>
+</tr>
+</tbody>
+</table>
+<h3 id="besoins-de-securite">Besoins de sécurité</h3>
+<table>
+<thead>
+<tr>
+<th>N°</th>
+<th>Besoin</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S1</td>
+<td>Aucun serveur applicatif n'est exposé directement sur Internet</td>
+</tr>
+<tr>
+<td>S2</td>
+<td>Tout flux non nécessaire est refusé et journalisé (état APRÈS)</td>
+</tr>
+<tr>
+<td>S3</td>
+<td>Les journaux conservent la véritable adresse source</td>
+</tr>
+<tr>
+<td>S4</td>
+<td>Les machines du laboratoire ne peuvent jamais atteindre un réseau réel</td>
+</tr>
+</tbody>
+</table>
+<h3 id="contraintes">Contraintes</h3>
+<ul>
+<li>Un seul ordinateur de 20 Go de mémoire héberge tout le site local.</li>
+<li>Le budget Cloud est limité à des crédits gratuits : le site AWS doit pouvoir être supprimé et recréé à volonté.</li>
+<li>Toutes les données sont fictives.</li>
+</ul>
+<h3 id="hors-du-perimetre">Hors du périmètre</h3>
+<p>La haute disponibilité, le déploiement sur plusieurs régions, Kubernetes et la vérification de l'état de santé des postes ne sont pas traités. Ce dernier point fait partie du modèle Zero Trust : son absence est une limite du projet.</p>
+<h2 id="4-architecture-generale">4. Architecture générale</h2>
+<pre><code class="language-mermaid">flowchart LR
+  subgraph local[&quot;Site local (VirtualBox)&quot;]
+    users[&quot;Utilisateurs&lt;br&gt;10.10.10.0/24&lt;br&gt;poste client, Kali&quot;]
+    servers[&quot;Serveurs&lt;br&gt;10.10.20.0/24&lt;br&gt;application RH&quot;]
+    admin[&quot;Administration&lt;br&gt;10.10.30.0/24&lt;br&gt;Wazuh&quot;]
+    pf[&quot;pfSense&quot;]
+    users --- pf
+    servers --- pf
+    admin --- pf
+  end
+  subgraph aws[&quot;AWS (eu-north-1)&quot;]
+    gw[&quot;Passerelle&lt;br&gt;10.20.1.0/24, public&quot;]
+    app[&quot;Application RH et PostgreSQL&lt;br&gt;10.20.2.0/24, privé&quot;]
+    gw --- app
+  end
+  pf ===|&quot;Tunnel WireGuard&quot;| gw
+</code></pre>
+<p>Les composants se répartissent les rôles définis par le modèle Zero Trust :</p>
+<table>
+<thead>
+<tr>
+<th>Rôle</th>
+<th>Composant</th>
+<th>État</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Décider de l'accès</td>
+<td>Keycloak : identité, second facteur, rôles</td>
+<td>prévu</td>
+</tr>
+<tr>
+<td>Appliquer la décision aux applications</td>
+<td>Nginx et oauth2-proxy</td>
+<td>prévu</td>
+</tr>
+<tr>
+<td>Appliquer la décision au réseau</td>
+<td>pfSense et groupes de sécurité AWS</td>
+<td>en place, règles permissives (AVANT)</td>
+</tr>
+<tr>
+<td>Observer</td>
+<td>Wazuh</td>
+<td>en place</td>
+</tr>
+<tr>
+<td>Observer</td>
+<td>Suricata</td>
+<td>prévu</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-site-local">5. Site local</h2>
+<h3 id="zones-et-machines">Zones et machines</h3>
+<p>Le site local est divisé en trois zones. pfSense est le seul point de passage entre elles : tout échange entre deux zones est donc contrôlé et journalisé au même endroit.</p>
+<table>
+<thead>
+<tr>
+<th>Machine</th>
+<th>Zone</th>
+<th>Adresse</th>
+<th>Mémoire</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>pfSense</td>
+<td>toutes</td>
+<td>première adresse de chaque zone</td>
+<td>1,5 Go</td>
+</tr>
+<tr>
+<td>Client</td>
+<td>utilisateurs</td>
+<td>10.10.10.10</td>
+<td>0,75 Go</td>
+</tr>
+<tr>
+<td>Kali, poste compromis</td>
+<td>utilisateurs</td>
+<td>10.10.10.66</td>
+<td>1 Go</td>
+</tr>
+<tr>
+<td>Serveur applicatif</td>
+<td>serveurs</td>
+<td>10.10.20.10</td>
+<td>1,5 Go</td>
+</tr>
+<tr>
+<td>Wazuh</td>
+<td>administration</td>
+<td>10.10.30.10</td>
+<td>4 Go</td>
+</tr>
+</tbody>
+</table>
+<p>Le premier dimensionnement demandait 13 Go de mémoire. Des mesures de consommation réelle ont permis de le ramener à 8,75 Go, ce qui rend possible le fonctionnement simultané des cinq machines.</p>
+<h3 id="application-protegee">Application protégée</h3>
+<p>L'application RH est un petit portail web (Flask et PostgreSQL) contenant 200 employés fictifs. Elle journalise les connexions réussies, les échecs et les exports, avec l'utilisateur et l'adresse source. Le même code est déployé sur les deux sites.</p>
+<h3 id="confinement-du-laboratoire">Confinement du laboratoire</h3>
+<p>Une règle permanente de pfSense interdit aux machines du laboratoire d'atteindre l'ordinateur hôte et tout réseau privé extérieur au laboratoire. Elle reste active dans les deux états et ne fait pas partie de la comparaison.</p>
+<p>Cette règle a été corrigée en cours de projet. La première version ne couvrait que les plages <code>192.168.0.0/16</code> et <code>172.16.0.0/12</code>, alors qu'une grande partie de la plage <code>10.0.0.0/8</code> restait accessible. Un test ajouté à cette occasion échouait avant la correction et réussit depuis.</p>
+<h3 id="difficultes-rencontrees">Difficultés rencontrées</h3>
+<table>
+<thead>
+<tr>
+<th>Problème</th>
+<th>Cause ou constat</th>
+<th>Solution</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Le serveur se fige sous la charge, une fois pendant 310 s</td>
+<td>Se produit avec 2 processeurs virtuels, VirtualBox fonctionnant en mode de repli</td>
+<td>1 processeur par machine : aucun blocage pendant les tests de 60 s</td>
+</tr>
+<tr>
+<td>Débit d'environ 2 Mbit/s à travers pfSense</td>
+<td>Cartes réseau virtio</td>
+<td>Cartes Intel 82540EM : environ 23 Mbit/s</td>
+</tr>
+<tr>
+<td>Wazuh ne démarre pas toujours</td>
+<td>Délai de démarrage par défaut trop court pour cette machine</td>
+<td>Délai porté à 10 minutes</td>
+</tr>
+</tbody>
+</table>
+<h2 id="6-site-cloud-et-interconnexion">6. Site Cloud et interconnexion</h2>
+<h3 id="architecture-aws">Architecture AWS</h3>
+<p>Le réseau AWS (10.20.0.0/16) comprend un sous-réseau public, qui ne contient que la passerelle, et un sous-réseau privé, qui contient l'application et sa base de données. Le serveur applicatif n'a pas d'adresse publique. Le port UDP 51820 de WireGuard est le seul ouvert sur Internet.</p>
+<p>Les disques sont chiffrés, le service de métadonnées exige IMDSv2 et les serveurs ne possèdent aucun droit AWS qu'un attaquant pourrait réutiliser.</p>
+<h3 id="choix-techniques">Choix techniques</h3>
+<table>
+<thead>
+<tr>
+<th>Besoin</th>
+<th>Solution retenue</th>
+<th>Alternative écartée</th>
+<th>Raison</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Relier les deux sites</td>
+<td>WireGuard sur une petite instance</td>
+<td>AWS Site-to-Site VPN</td>
+<td>Le service géré est facturé à chaque heure de connexion</td>
+</tr>
+<tr>
+<td>Accès sortant du sous-réseau privé</td>
+<td>Traduction d'adresses sur la passerelle</td>
+<td>AWS NAT Gateway</td>
+<td>Coût</td>
+</tr>
+<tr>
+<td>Déploiement</td>
+<td>Terraform</td>
+<td>Console AWS</td>
+<td>Reproductible, et supprimable après chaque séance</td>
+</tr>
+</tbody>
+</table>
+<p>pfSense établit lui-même le tunnel : aucun port n'est ouvert sur le routeur du réseau local. Le tunnel conserve les adresses sources, ce qui permet de savoir quelle machine locale est à l'origine d'une action dans le Cloud.</p>
+<h3 id="cout">Coût</h3>
+<p>Le site coûte environ 0,04 $ par heure, soit 0,16 $ pour une séance de 4 heures. Il coûterait environ 29 $ par mois s'il restait allumé. Il est donc supprimé à la fin de chaque séance.</p>
+<h3 id="verifications">Vérifications</h3>
+<table>
+<thead>
+<tr>
+<th>Vérification</th>
+<th>Résultat</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Création des 22 ressources AWS</td>
+<td>44 s</td>
+</tr>
+<tr>
+<td>Installation de l'application</td>
+<td>52 s</td>
+</tr>
+<tr>
+<td>Latence du tunnel, de pfSense au serveur applicatif</td>
+<td>74 ms en moyenne, aucune perte sur 10 paquets</td>
+</tr>
+<tr>
+<td>Ports TCP ouverts, vus d'Internet</td>
+<td>0 sur 1 050 testés</td>
+</tr>
+<tr>
+<td>Connexion capturée à l'intérieur du tunnel</td>
+<td>lisible</td>
+</tr>
+<tr>
+<td>Même connexion capturée côté Internet</td>
+<td>illisible, uniquement des paquets WireGuard</td>
+</tr>
+</tbody>
+</table>
+<p>La cinquième ligne montre une limite importante de l'état AVANT : le tunnel protège les données sur Internet, mais pas contre une personne déjà présente sur l'un des deux sites.</p>
+<h3 id="limites">Limites</h3>
+<ul>
+<li>La passerelle est un point de défaillance unique.</li>
+<li>Sa clé privée WireGuard est transmise dans ses données de démarrage. En production, elle serait conservée dans un gestionnaire de secrets.</li>
+<li>L'analyse des ports porte sur les ports TCP 1 à 1024 et 26 autres ports courants, et non sur la totalité.</li>
+</ul>
+<h2 id="7-supervision">7. Supervision</h2>
+<p>Wazuh 4.14.12 centralise les journaux des deux sites.</p>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Transmission</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Serveur local et serveurs AWS : système, SSH, application, base de données</td>
+<td>agent Wazuh</td>
+</tr>
+<tr>
+<td>pfSense : pare-feu et système</td>
+<td>syslog</td>
+</tr>
+</tbody>
+</table>
+<p>Dans l'état AVANT, Wazuh n'utilise que ses règles par défaut. Tous les événements sont néanmoins archivés. Cela permet de distinguer trois cas : un événement non enregistré, enregistré sans alerte, ou signalé par une alerte.</p>
+<p>Les horloges de toutes les machines surveillées sont synchronisées, condition nécessaire pour mesurer un délai de détection.</p>
+<h2 id="8-modele-de-menace">8. Modèle de menace</h2>
+<p><strong>Hypothèse de départ.</strong> L'attaquant contrôle déjà un poste de la zone utilisateurs. La façon dont il l'a obtenu n'est pas étudiée.</p>
+<p><strong>Ce qu'il cherche à atteindre.</strong> Les données des employés, les comptes utilisateurs et les serveurs des deux sites.</p>
+<p><strong>Ce qu'il ne contrôle pas.</strong> L'ordinateur hôte, le projet AWS, pfSense et Wazuh.</p>
+<table>
+<thead>
+<tr>
+<th>N°</th>
+<th>Scénario</th>
+<th>Grandeur mesurée</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A1</td>
+<td>Reconnaissance du réseau</td>
+<td>machines et ports accessibles</td>
+</tr>
+<tr>
+<td>A2</td>
+<td>Recherche d'un mot de passe</td>
+<td>réussite, nombre d'essais avant blocage</td>
+</tr>
+<tr>
+<td>A3</td>
+<td>Déplacement d'un site à l'autre avec un mot de passe volé</td>
+<td>machines atteintes</td>
+</tr>
+<tr>
+<td>A4</td>
+<td>Extraction de la base de données</td>
+<td>volume extrait</td>
+</tr>
+</tbody>
+</table>
+<h2 id="9-methode-devaluation">9. Méthode d'évaluation</h2>
+<h3 id="etats-compares">États comparés</h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>AVANT : confiance implicite</th>
+<th>APRÈS : Zero Trust</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Entre les zones</td>
+<td>tout est autorisé</td>
+<td>refus par défaut, exceptions explicites</td>
+</tr>
+<tr>
+<td>Applications</td>
+<td>accès direct, mot de passe seul</td>
+<td>proxy, authentification unique, second facteur et rôle</td>
+</tr>
+<tr>
+<td>SSH</td>
+<td>mots de passe, depuis toutes les zones</td>
+<td>clés uniquement, depuis la zone d'administration</td>
+</tr>
+<tr>
+<td>Groupes de sécurité AWS</td>
+<td>tout est autorisé depuis le tunnel et le réseau AWS</td>
+<td>ports nécessaires uniquement</td>
+</tr>
+<tr>
+<td>Suricata</td>
+<td>arrêté</td>
+<td>alerte, puis blocage</td>
+</tr>
+<tr>
+<td>Wazuh</td>
+<td>collecte, règles par défaut</td>
+<td>règles dédiées et réponse automatique</td>
+</tr>
+</tbody>
+</table>
+<h3 id="mesures-de-securite">Mesures de sécurité</h3>
+<p>Chaque scénario est exécuté cinq fois dans chaque état. On relève la réussite, la détection et le délai de détection.</p>
+<h3 id="mesures-de-performance">Mesures de performance</h3>
+<p>Un script mesure, depuis le poste client et pour chacun des deux sites :</p>
+<table>
+<thead>
+<tr>
+<th>Mesure</th>
+<th>Échantillons par exécution</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Latence</td>
+<td>50</td>
+</tr>
+<tr>
+<td>Débit, dans chaque sens</td>
+<td>3 essais de 5 s</td>
+</tr>
+<tr>
+<td>Durée d'une connexion à l'application</td>
+<td>10</td>
+</tr>
+<tr>
+<td>Durée d'affichage d'une page</td>
+<td>100</td>
+</tr>
+</tbody>
+</table>
+<p>Tous les échantillons sont conservés, et pas seulement leur moyenne. Les tests s'exécutent l'un après l'autre pour ne pas se perturber.</p>
+<h3 id="conditions-a-respecter">Conditions à respecter</h3>
+<ul>
+<li>Les cinq machines fonctionnent, avec la même mémoire dans les deux états.</li>
+<li>Le navigateur et les jeux sont fermés sur l'ordinateur hôte.</li>
+<li>Le processeur de l'ordinateur hôte est dans son état habituel. Le script enregistre sa vitesse et sa charge, et signale les exécutions inutilisables.</li>
+<li>La connexion Internet est la même dans les deux états, au même endroit et par le même moyen (câble ou Wi-Fi).</li>
+</ul>
+<h3 id="cadre-des-tests">Cadre des tests</h3>
+<p>Les tests visent uniquement notre laboratoire. Ils respectent la politique d'AWS, qui interdit notamment le déni de service et l'envoi massif de demandes de connexion : le scénario A2 est donc fortement ralenti sur le site Cloud.</p>
+<h3 id="portee-des-resultats">Portée des résultats</h3>
+<p>Le site local fonctionne sur un seul ordinateur, avec un débit limité par la virtualisation. Les résultats de performance n'ont donc de sens que comparés entre eux et ne représentent pas un environnement de production.</p>
+<h2 id="10-resultats-avant">10. Résultats AVANT</h2>
+<h3 id="performance">Performance</h3>
+<p>Mesures du 27 décembre 2026, connexion par câble, trois exécutions regroupées. Chaque valeur est une médiane ; la plage entre parenthèses va du minimum au maximum.</p>
+<table>
+<thead>
+<tr>
+<th>Mesure</th>
+<th>Site local</th>
+<th>Site AWS</th>
+<th>Échantillons par site</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Latence</td>
+<td>2,7 ms (2,0 à 4,4)</td>
+<td>67,2 ms (66,5 à 131,0)</td>
+<td>150</td>
+</tr>
+<tr>
+<td>Débit montant</td>
+<td>24,0 Mbit/s (23,1 à 26,1)</td>
+<td>9,5 Mbit/s (5,0 à 19,0)</td>
+<td>9</td>
+</tr>
+<tr>
+<td>Débit descendant</td>
+<td>23,7 Mbit/s (22,4 à 25,6)</td>
+<td>26,4 Mbit/s (22,4 à 27,3)</td>
+<td>9</td>
+</tr>
+<tr>
+<td>Connexion à l'application</td>
+<td>241 ms (211 à 558)</td>
+<td>252 ms (248 à 375)</td>
+<td>30</td>
+</tr>
+<tr>
+<td>Affichage d'une page</td>
+<td>48,5 ms (39,9 à 132,4)</td>
+<td>169,7 ms (160,2 à 185,8)</td>
+<td>300</td>
+</tr>
+</tbody>
+</table>
+<p>Aucun paquet n'a été perdu.</p>
+<p><strong>Lecture des résultats</strong></p>
+<ul>
+<li>L'affichage d'une page depuis AWS demande au moins deux allers-retours, soit environ 134 ms sur 170. Le temps dépend donc surtout de la distance.</li>
+<li>Le débit montant vers AWS varie du simple au quadruple. Il ne permettra pas de mettre en évidence un faible écart entre AVANT et APRÈS.</li>
+<li>La latence vers AWS dépend du chemin emprunté sur Internet : elle était d'environ 76 ms une demi-heure plus tôt. Il faudra comparer les temps de réponse en tenant compte de la latence mesurée au même moment.</li>
+</ul>
+<p><strong>Un biais détecté et corrigé.</strong> Lors d'une première série, le temps d'affichage local est passé de 50 à 25 ms pendant une exécution. Des mesures complémentaires ont montré que des temps aussi courts apparaissaient quand Windows augmentait la vitesse du processeur, habituellement maintenue à 60 % de sa valeur nominale. Cette série a été écartée et les mesures ont été refaites en enregistrant l'état du processeur.</p>
+<h3 id="scenarios-dattaque-etat-avant">Scénarios d'attaque, état AVANT</h3>
+<p>Chaque attaque a été lancée 5 fois depuis Kali (10.10.10.66), le 27 décembre 2026. « Détecté » signifie que Wazuh a produit une alerte ; « collecté » signifie que l'événement a été archivé sans alerte. Les preuves (sorties des outils et extraits de Wazuh, sans mot de passe ni clé) sont dans <code>results/evidence/</code>.</p>
+<p><strong>Site local</strong></p>
+<table>
+<thead>
+<tr>
+<th>Attaque</th>
+<th>Réussite</th>
+<th>Résultat</th>
+<th>Détection Wazuh</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A1 balayage (zones serveurs et admin)</td>
+<td>5/5</td>
+<td>4 hôtes, 12 ports ouverts</td>
+<td>non — collecté (~500 événements par essai), aucune alerte</td>
+</tr>
+<tr>
+<td>A2 force brute SSH</td>
+<td>5/5</td>
+<td>mot de passe trouvé</td>
+<td>oui — alerte en 2 à 8 s (règles 5760/5763)</td>
+</tr>
+<tr>
+<td>A2 force brute sur le formulaire de connexion</td>
+<td>5/5</td>
+<td>mot de passe trouvé</td>
+<td>non — collecté (20 événements par essai), aucune alerte</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Site Cloud</strong></p>
+<table>
+<thead>
+<tr>
+<th>Attaque</th>
+<th>Réussite</th>
+<th>Résultat</th>
+<th>Détection Wazuh</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A1 balayage (sous-réseaux de la VPC)</td>
+<td>5/5</td>
+<td>2 hôtes, 4 ports ouverts</td>
+<td>non — collecté (~750 événements par essai), aucune alerte</td>
+</tr>
+<tr>
+<td>A2 force brute SSH (limitée à ~5 essais/min)</td>
+<td>5/5</td>
+<td>mot de passe trouvé</td>
+<td>oui — alerte en quelques secondes</td>
+</tr>
+<tr>
+<td>A2 force brute formulaire (limitée à ~5 essais/min)</td>
+<td>5/5</td>
+<td>mot de passe trouvé</td>
+<td>non — collecté (~20 événements par essai), aucune alerte</td>
+</tr>
+<tr>
+<td>A3 mouvement latéral (poste → serveur → base Cloud)</td>
+<td>5/5</td>
+<td>2 machines atteintes sur 2</td>
+<td>partielle — seule la connexion SSH est signalée (règle 5715), pas l'accès à la base</td>
+</tr>
+<tr>
+<td>A4 exfiltration de la base Cloud</td>
+<td>5/5</td>
+<td>200 lignes et la table des comptes (empreintes de mots de passe), 7,3 Ko</td>
+<td>non — 2 événements collectés, aucune alerte</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Ce que l'état AVANT montre.</strong> Depuis un seul poste compromis, l'attaquant balaie les deux sites, devine deux mots de passe faibles, rebondit jusqu'à la base de données du Cloud et en exfiltre le contenu, y compris les empreintes de mots de passe. Wazuh, avec ses règles par défaut, enregistre presque tout mais n'alerte que sur la force brute SSH. Le balayage, la force brute applicative et l'exfiltration passent sans alerte. C'est le point de départ que l'état APRÈS doit améliorer.</p>
+<p><strong>Limites et précautions.</strong> La force brute contre le Cloud a été volontairement ralentie à quelques essais par minute, la politique d'AWS interdisant l'envoi massif de demandes de connexion ; la version rapide n'a servi que sur le site local. Les mots de passe des deux sites diffèrent, ce qui a été pris en compte. La « détection » du mouvement latéral correspond en réalité à la journalisation d'une connexion SSH réussie, pas à la reconnaissance d'une attaque. Enfin, un biais de mesure a été corrigé : l'outil d'aide interrogeait Wazuh avec <code>sudo</code>, et le serveur journalisait cette commande comme une alerte « sudo to ROOT » contenant le texte recherché ; l'outil ignore désormais sa propre empreinte.</p>
+<h2 id="11-gestion-des-identites">11. Gestion des identités</h2>
+<p>Dans l'état APRÈS, aucune application ne s'ouvre sans une identité vérifiée et le bon rôle. L'autorité de décision est centralisée dans Keycloak ; l'application du verdict est répartie sur un proxy d'authentification devant chaque application.</p>
+<h3 id="composants">Composants</h3>
+<ul>
+<li><strong>Keycloak</strong> (serveur local, conteneur Docker) héberge le domaine <code>pfa</code> et sert de fournisseur d'identité OpenID Connect. Il est publié en HTTPS sous <code>sso.pfa.lab</code>.</li>
+<li><strong>Autorité de certification de laboratoire</strong> (<code>local/ca/</code>) : une CA racine propre au projet signe les certificats de <code>sso.pfa.lab</code> / <code>rh.pfa.lab</code> (serveur local) et de <code>finance.pfa.lab</code> (passerelle cloud). Son certificat racine est installé sur le poste client ; les navigateurs et les proxys font alors confiance à toute la chaîne, sans avertissement.</li>
+<li><strong>Nginx + oauth2-proxy</strong> devant chaque application : Nginx termine le TLS et refuse tout accès par IP (serveur par défaut → 444) ; oauth2-proxy impose la connexion OIDC et ne laisse passer que les groupes autorisés.</li>
+<li><strong>Résolution de noms</strong> : pfSense (Unbound) redirige <code>sso.pfa.lab</code> et <code>rh.pfa.lab</code> vers le serveur local et <code>finance.pfa.lab</code> vers la passerelle cloud.</li>
+</ul>
+<h3 id="roles-et-utilisateurs-de-test">Rôles et utilisateurs de test</h3>
+<p>Les rôles sont portés par des <strong>groupes</strong> Keycloak, exposés dans la revendication <code>groups</code> du jeton d'identité et lus par oauth2-proxy.</p>
+<table>
+<thead>
+<tr>
+<th>Utilisateur</th>
+<th>Groupe</th>
+<th>MFA</th>
+<th>Mot de passe</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>amina</td>
+<td>employee</td>
+<td>TOTP imposé</td>
+<td>généré, dans <code>secrets/</code></td>
+</tr>
+<tr>
+<td>samir</td>
+<td>finance</td>
+<td>TOTP imposé</td>
+<td>généré, dans <code>secrets/</code></td>
+</tr>
+<tr>
+<td>rachid</td>
+<td>admin</td>
+<td>TOTP imposé</td>
+<td>généré, dans <code>secrets/</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="matrice-dacces">Matrice d'accès</h3>
+<table>
+<thead>
+<tr>
+<th>Application</th>
+<th>Nom</th>
+<th>Groupes autorisés</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RH (site local)</td>
+<td><code>rh.pfa.lab</code></td>
+<td>employee, finance, admin</td>
+</tr>
+<tr>
+<td>Portail Finance (site cloud)</td>
+<td><code>finance.pfa.lab</code></td>
+<td>finance, admin</td>
+</tr>
+</tbody>
+</table>
+<p>Un <code>employee</code> entre donc dans l'application RH mais est refusé par le Portail Finance : c'est la décision Zero Trust caractéristique, un accès refusé non par le réseau mais par l'identité et le rôle.</p>
+<h3 id="mfa-et-protection-contre-la-force-brute">MFA et protection contre la force brute</h3>
+<p>Le domaine impose l'action <code>CONFIGURE_TOTP</code> par défaut à chaque utilisateur : un mot de passe correct ne suffit pas, l'utilisateur est renvoyé vers l'enrôlement puis la saisie d'un code à usage unique avant d'atteindre l'application. La protection contre la force brute est activée (verrouillage après 5 échecs, attente jusqu'à 900 s).</p>
+<h3 id="sequence-de-connexion-portail-finance">Séquence de connexion (Portail Finance)</h3>
+<pre><code>Client                 Nginx/oauth2-proxy (passerelle)        Keycloak (sso.pfa.lab)        App (privée)
+  |  GET finance.pfa.lab/            |                                   |                         |
+  | -------------------------------&gt; |                                   |                         |
+  |  302 vers SSO (PKCE S256)        |                                   |                         |
+  | &lt;------------------------------- |                                   |                         |
+  |  mot de passe --&gt; code TOTP ----------------------------------------&gt; |                         |
+  |  code d'autorisation             |                                   |                         |
+  | -------------------------------&gt; |  échange code+verifier --&gt; jeton  |                         |
+  |                                  | --------------------------------&gt; |                         |
+  |                                  |  verdict sur la revendication `groups`                      |
+  |                                  |     finance/admin -&gt; 200, proxy vers l'app ---------------&gt;  |
+  |                                  |     employee      -&gt; 403 (refusé par le proxy)              |
+  | &lt;------------------------------- |                                   |                         |
+</code></pre>
+<h3 id="envoi-des-connexions-a-wazuh">Envoi des connexions à Wazuh</h3>
+<p>Keycloak écrit ses évènements (<code>org.keycloak.events</code>) dans un fichier journal lu par l'agent Wazuh du serveur. Un décodeur et des règles dédiés (<code>local/wazuh/keycloak-*.xml</code>) extraient le type d'évènement, le client, l'adresse IP et l'erreur :</p>
+<table>
+<thead>
+<tr>
+<th>Règle</th>
+<th>Évènement</th>
+<th>Niveau</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>100201</td>
+<td><code>LOGIN_ERROR</code> (échec d'authentification)</td>
+<td>5</td>
+</tr>
+<tr>
+<td>100202</td>
+<td>5 échecs en 120 s depuis la même IP</td>
+<td>10</td>
+</tr>
+<tr>
+<td>100203</td>
+<td><code>LOGIN</code> réussi</td>
+<td>3</td>
+</tr>
+</tbody>
+</table>
+<h3 id="verifications_1">Vérifications</h3>
+<table>
+<thead>
+<tr>
+<th>Vérification</th>
+<th>Résultat</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mot de passe correct sans MFA (amina, site RH)</td>
+<td>renvoyé vers <code>CONFIGURE_TOTP</code>, l'application n'est jamais atteinte</td>
+</tr>
+<tr>
+<td><code>employee</code> (amina) sur le Portail Finance</td>
+<td>HTTP 403, accès refusé</td>
+</tr>
+<tr>
+<td><code>finance</code> (samir) sur le Portail Finance</td>
+<td>HTTP 200, page « Portail Finance »</td>
+</tr>
+<tr>
+<td>Accès direct à l'app, en contournant le proxy (client → app:8000)</td>
+<td>bloqué (paquet rejeté)</td>
+</tr>
+<tr>
+<td>Accès par IP sans nom d'hôte</td>
+<td>refusé (444 / rien)</td>
+</tr>
+<tr>
+<td>Échec de connexion Keycloak → alerte Wazuh</td>
+<td>règle 100201, agent <code>pfa-server</code>, ~2 s après l'évènement</td>
+</tr>
+</tbody>
+</table>
+<p>Les preuves sont dans <code>results/evidence/sprint5/</code>.</p>
+<h3 id="difficultes-rencontrees_1">Difficultés rencontrées</h3>
+<ul>
+<li>oauth2-proxy demandait une portée <code>groups</code> que Keycloak ne connaissait pas comme portée cliente ; la revendication est finalement produite par un mapper de groupes attaché au client, et la portée demandée réduite à <code>openid email profile</code>.</li>
+<li>Le contournement du proxy côté cloud : une règle de groupe de sécurité référençant le groupe de la passerelle laissait passer le trafic <em>relayé</em> par la passerelle (donc le site local) vers le port 8000 de l'app. Corrigé en n'autorisant que l'adresse hôte de la passerelle (<code>10.20.1.10/32</code>), sur laquelle oauth2-proxy est masqueradé par Docker, tandis que le trafic relayé conserve son adresse source réelle <code>10.10.x</code> et reste rejeté.</li>
+</ul>
+<h2 id="12-segmentation-et-detection">12. Segmentation et détection</h2>
+<p>Le Sprint 6 réalise l'état APRÈS complet : le réseau passe d'une confiance
+implicite (tout circule à l'intérieur du périmètre) à une politique de
+<strong>moindre privilège réseau</strong> — chaque flux doit être explicitement autorisé,
+tout le reste est refusé et journalisé — doublée d'une <strong>détection</strong> des
+quatre attaques et d'une <strong>réponse automatique</strong> à la plus bruyante.</p>
+<h3 id="121-matrice-des-flux">12.1. Matrice des flux</h3>
+<p>Le point de départ est l'inventaire de <strong>tous</strong> les flux légitimes : source,
+destination, port, raison. Il sert de spécification unique, appliquée à
+l'identique sur pfSense (local) et sur les <em>security groups</em> AWS (cloud). La
+matrice complète est dans <a href="flows.md"><code>docs/flows.md</code></a> ; en résumé :</p>
+<table>
+<thead>
+<tr>
+<th>Source (zone)</th>
+<th>Destination</th>
+<th>Port</th>
+<th>Raison</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>USERS</td>
+<td>serveur RH/SSO</td>
+<td>443</td>
+<td>portail RH + Keycloak (via proxy)</td>
+</tr>
+<tr>
+<td>USERS</td>
+<td>passerelle cloud</td>
+<td>443</td>
+<td>portail Finance (via proxy)</td>
+</tr>
+<tr>
+<td>USERS / SERVERS / ADMIN</td>
+<td>pfSense</td>
+<td>53</td>
+<td>DNS</td>
+</tr>
+<tr>
+<td>SERVERS</td>
+<td>Wazuh</td>
+<td>1514/1515</td>
+<td>agent Wazuh</td>
+</tr>
+<tr>
+<td>ADMIN</td>
+<td>toutes zones</td>
+<td>22</td>
+<td>administration SSH</td>
+</tr>
+<tr>
+<td>ADMIN</td>
+<td>serveur, passerelle</td>
+<td>443</td>
+<td>supervision, accès applicatif</td>
+</tr>
+<tr>
+<td>CLOUD (tunnel)</td>
+<td>serveur RH/SSO</td>
+<td>443</td>
+<td>authentification du portail Finance</td>
+</tr>
+<tr>
+<td>cloud : passerelle</td>
+<td>app privée</td>
+<td>8000</td>
+<td>proxy oauth2 → application</td>
+</tr>
+</tbody>
+</table>
+<p>Tout flux absent de cette liste est bloqué.</p>
+<h3 id="122-segmentation-locale-pfsense">12.2. Segmentation locale (pfSense)</h3>
+<p>La règle d'or est appliquée dans le bon ordre : <strong>on autorise d'abord l'accès
+d'administration, puis on bascule en refus par défaut</strong> (l'ordre inverse
+coupe l'accès et verrouille l'administrateur hors de la machine). Pour chaque
+interface de zone, <code>configure.php</code> pose désormais, dans l'ordre :</p>
+<ol>
+<li>le bloc de confinement (aucune autre zone privée ni Internet privé) ;</li>
+<li>les flux explicitement autorisés de la matrice ;</li>
+<li>un <strong>refus explicite journalisé</strong> (<code>block drop in log</code>) qui ferme la zone.</li>
+</ol>
+<p>Le SSH n'est plus accessible que depuis la <strong>zone ADMIN</strong> (interface <code>em3</code>) et
+depuis le poste d'administration via la redirection WAN ; aucune règle <code>pass</code>
+SSH n'existe sur USERS, SERVERS ou CLOUD. On compte 30 règles de refus
+journalisé actives.</p>
+<h3 id="123-segmentation-cloud-aws-security-groups">12.3. Segmentation cloud (AWS security groups)</h3>
+<p>Les <em>security groups</em> sont réduits à la même liste de flux
+(<a href="../terraform/site/security.tf"><code>terraform/site/security.tf</code></a>) :</p>
+<ul>
+<li><strong>passerelle</strong> : entrée WireGuard (UDP 51820) et retour NAT du sous-réseau
+  privé ; sortie ouverte (rôle NAT) ;</li>
+<li><strong>application privée</strong> : port applicatif 8000 <strong>uniquement</strong> depuis l'IP de
+  la passerelle (le proxy oauth2, mascaradé sur l'hôte) — jamais directement
+  depuis le site local ; SSH et ICMP uniquement depuis la zone ADMIN et le
+  tunnel. La règle PostgreSQL (5432) ouverte de l'état AVANT a été
+  <strong>supprimée</strong>.</li>
+</ul>
+<p>Un détail critique : l'ENI de la passerelle doit avoir
+<code>source_dest_check = false</code>, sinon AWS rejette silencieusement tout le trafic
+relayé depuis le site local et le cloud devient injoignable.</p>
+<h3 id="124-detection-suricata-ids-reseau">12.4. Détection — Suricata (IDS réseau)</h3>
+<p>Suricata est déployé en <strong>mode alerte</strong> sur l'interface USERS (<code>em1</code>), d'où
+Kali attaque. La machine pfSense ne disposant que d'un vCPU et d'environ
+1,4 Go de RAM, le paquet graphique avec le jeu complet ET Open serait trop
+lourd et fausserait la comparaison de performance APRÈS ; on utilise donc un
+<strong>jeu de règles réduit</strong> ciblant les quatre attaques du laboratoire (balayage
+TCP et ICMP, tentatives SSH répétées, connexion PostgreSQL). Empreinte
+mesurée : ~77 Mo de RSS, <strong>0 paquet perdu</strong>. Les seuils (<code>threshold</code>)
+suppriment les alertes en rafale : lors d'un balayage, une alerte est levée
+puis 16 suivantes sont supprimées — c'est le contrôle des faux positifs.</p>
+<p>Chaque alerte est expédiée au gestionnaire Wazuh (ligne syslog compacte) où
+elle devient une alerte corrélée, doublon réseau des règles pare-feu.</p>
+<h3 id="125-detection-regles-wazuh-et-reponse-automatique">12.5. Détection — règles Wazuh et réponse automatique</h3>
+<table>
+<thead>
+<tr>
+<th>Attaque</th>
+<th>Règle Wazuh</th>
+<th>Source de la détection</th>
+<th>MITRE</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A1 balayage</td>
+<td>100310 (pfSense), 100401 (Suricata)</td>
+<td>blocages pare-feu / IDS</td>
+<td>T1046</td>
+</tr>
+<tr>
+<td>A2 force brute</td>
+<td>100201 → <strong>100202</strong></td>
+<td>journaux Keycloak</td>
+<td>T1110</td>
+</tr>
+<tr>
+<td>A3 latéralisation</td>
+<td>100320 (pfSense), 100403 (Suricata)</td>
+<td>SSH refusé</td>
+<td>T1021.004</td>
+</tr>
+<tr>
+<td>A4 exfiltration</td>
+<td>100330 (pfSense), 100404 (Suricata)</td>
+<td>accès port 5432 refusé</td>
+<td>T1048</td>
+</tr>
+</tbody>
+</table>
+<p>La <strong>réponse automatique</strong> est exigée pour A2 uniquement : à partir de 5
+échecs d'authentification Keycloak en 120 s depuis une même IP, la règle
+100202 déclenche l'action <code>firewall-drop</code> sur l'hôte Keycloak (chaînes INPUT
+et FORWARD, afin de couper aussi le trafic vers les conteneurs), avec
+expiration automatique au bout de 600 s. Les règles A1/A3/A4 restent en
+simple alerte, pour ne pas bloquer un administrateur qui scanne légitimement.</p>
+<p>Le décodage de pfSense a demandé un décodeur personnalisé : les journaux
+<code>filterlog</code> arrivent en syslog <strong>sans nom d'hôte</strong>, ce qui met en défaut le
+décodeur natif et les fait absorber par le décodeur FreePBX intégré (exclu).
+Tout le pipeline (décodeurs, règles, réponse active, exclusions) est
+reproductible via <a href="../local/scripts/detection.sh"><code>local/scripts/detection.sh</code></a>.</p>
+<h3 id="126-tableau-de-bord-wazuh">12.6. Tableau de bord Wazuh</h3>
+<p>Un tableau de bord unique, « PFA — Détection des attaques (A1–A4) », regroupe
+quatre visualisations (règles d'attaque déclenchées, sources par adresse IP,
+techniques MITRE ATT&amp;CK, compteur de blocages automatiques). Il est livré sous
+forme d'objets importables (<a href="../local/wazuh/dashboard.ndjson"><code>local/wazuh/dashboard.ndjson</code></a>)
+et installé de façon reproductible par <a href="../local/scripts/dashboard.sh"><code>local/scripts/dashboard.sh</code></a>.</p>
+<h3 id="127-verification">12.7. Vérification</h3>
+<table>
+<thead>
+<tr>
+<th>Critère</th>
+<th>Résultat</th>
+<th>Preuve</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Flux légitimes fonctionnels</td>
+<td>RH 302, SSO 200, Finance 302, DNS OK</td>
+<td><code>segmentation.txt</code></td>
+</tr>
+<tr>
+<td>Latéralisation refusée (Kali → :22, :5432)</td>
+<td>bloquée</td>
+<td><code>segmentation.txt</code></td>
+</tr>
+<tr>
+<td>Exfiltration cloud (→ 10.20.2.10:5432) refusée</td>
+<td>bloquée (serveur et Kali)</td>
+<td><code>aws-sg.txt</code></td>
+</tr>
+<tr>
+<td>SSH limité à la zone ADMIN</td>
+<td>oui</td>
+<td><code>segmentation.txt</code></td>
+</tr>
+<tr>
+<td>A1 détecté (pfSense + Suricata)</td>
+<td>100310 + 100401</td>
+<td><code>wazuh-attacks.txt</code>, <code>suricata-ids.txt</code></td>
+</tr>
+<tr>
+<td>A2 force brute → blocage auto</td>
+<td>100202 → 651 (firewall-drop)</td>
+<td><code>wazuh-attacks.txt</code></td>
+</tr>
+<tr>
+<td>A3, A4 détectés</td>
+<td>100320, 100330</td>
+<td><code>wazuh-attacks.txt</code></td>
+</tr>
+<tr>
+<td>Usage normal → aucun blocage</td>
+<td>120 requêtes légitimes, 0 blocage, 0 faux positif IDS</td>
+<td><code>soak-no-false-blocking.txt</code></td>
+</tr>
+</tbody>
+</table>
+<p>Toutes les preuves sont dans <a href="../results/evidence/sprint6/"><code>results/evidence/sprint6/</code></a>.</p>
+<h2 id="13-resultats-apres-discussion-et-conclusion">13. Résultats APRÈS, discussion et conclusion</h2>
+<p>Les attaques ont été relancées le 28 décembre 2026, dans les mêmes conditions qu'à l'état AVANT : 5 exécutions de chaque scénario depuis Kali (10.10.10.66), le site Cloud en service. Les données brutes sont dans <a href="../results/after.csv"><code>results/after.csv</code></a> et les preuves (sorties des outils, extraits Wazuh, règles de pare-feu, sans mot de passe ni clé) dans <a href="../results/evidence/sprint7/"><code>results/evidence/sprint7/</code></a>. Les graphiques AVANT/APRÈS sont dans <a href="../results/evidence/sprint7/charts/"><code>results/evidence/sprint7/charts/</code></a>.</p>
+<h3 id="131-performance">13.1. Performance</h3>
+<p>Mesures refaites le 28 décembre 2026 depuis le poste client, câble identique, processeur dans son état habituel : les deux séries sont déclarées <strong>utilisables</strong> par le contrôle de vitesse/charge (local et Cloud). Données dans <a href="../results/performance.csv"><code>results/performance.csv</code></a>.</p>
+<p><strong>Fait marquant : à l'état APRÈS, la segmentation bloque les sondes réseau elles-mêmes.</strong> Le <code>ping</code> (ICMP) et <code>iperf3</code> (port 5201) depuis la zone USERS vers les serveurs sont refusés par pfSense — 100 % de perte, aucun débit mesurable — car seul le port 443 (le portail SSO) est autorisé. Ne pas pouvoir mesurer la latence ICMP ni le débit est donc, en soi, une preuve de la micro-segmentation. La performance se mesure alors sur le seul chemin légitime : l'accès HTTPS au portail.</p>
+<table>
+<thead>
+<tr>
+<th>Mesure (chemin légitime)</th>
+<th>Site local</th>
+<th>Site Cloud</th>
+<th>Échantillons/site</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Temps d'accès au portail (redirection 302 vers le SSO, HTTPS)</td>
+<td>35,0 ms (29,7 à 191,1)</td>
+<td>78,9 ms (78,4 à 93,7)</td>
+<td>10</td>
+</tr>
+<tr>
+<td>État du processeur pendant la mesure</td>
+<td>utilisable</td>
+<td>utilisable</td>
+<td>277</td>
+</tr>
+</tbody>
+</table>
+<p><em>Rappel AVANT (sondes différentes, pour ordre de grandeur) : latence ICMP 2,7 ms local / 67,2 ms Cloud ; affichage d'une page 48,5 ms local / 169,7 ms Cloud.</em></p>
+<p><strong>Lecture.</strong> Sur le chemin autorisé, le surcoût du Zero Trust est imperceptible en local (35 ms, du même ordre que l'affichage d'une page AVANT) et reste dominé par la distance Internet côté Cloud (≈ 79 ms, proche de la latence Cloud AVANT). L'architecture durcie ne dégrade donc pas l'expérience de l'utilisateur légitime ; elle rend seulement le réseau opaque aux outils de reconnaissance.</p>
+<p><img alt="Temps d'accès au portail SSO (local et Cloud)" src="../results/evidence/sprint7/charts/04-access-latency.png" /></p>
+<h3 id="132-scenarios-dattaque-etat-apres">13.2. Scénarios d'attaque, état APRÈS</h3>
+<p>« Détecté » signifie que Wazuh a produit une alerte. Un temps « &lt;1 s » indique que la première alerte porte l'horodatage de la même seconde que le début de l'attaque (détection immédiate sur le rejet du pare-feu).</p>
+<p><strong>Site local</strong></p>
+<table>
+<thead>
+<tr>
+<th>Attaque</th>
+<th>Réussite</th>
+<th>Résultat</th>
+<th>Détection Wazuh</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A1 balayage (zones serveurs et admin)</td>
+<td>scan lancé 5/5</td>
+<td><strong>1 hôte, 1 port</strong> (le portail SSO en :443) — contre 4 hôtes / 12 ports AVANT</td>
+<td><strong>oui</strong> — alerte en ≤ 9 s (règle 100310 pare-feu + Suricata 100401/100402, ATT&amp;CK T1046)</td>
+</tr>
+<tr>
+<td>A2 force brute SSH</td>
+<td><strong>0/5</strong></td>
+<td><strong>bloqué</strong> : le flux USERS → serveur:22 est refusé par pfSense</td>
+<td><strong>oui</strong> — alerte &lt; 1 s sur le rejet</td>
+</tr>
+<tr>
+<td>A2 force brute formulaire</td>
+<td><strong>0/5</strong></td>
+<td><strong>bloqué</strong> : USERS → serveur:80 refusé ; le formulaire local a été remplacé par le SSO (:443)</td>
+<td><strong>oui</strong> — alerte &lt; 1 s sur le rejet</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Site Cloud</strong></p>
+<table>
+<thead>
+<tr>
+<th>Attaque</th>
+<th>Réussite</th>
+<th>Résultat</th>
+<th>Détection Wazuh</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A1 balayage (sous-réseaux de la VPC)</td>
+<td>scan lancé 5/5</td>
+<td><strong>0 hôte, 0 port</strong> — contre 2 hôtes / 4 ports AVANT</td>
+<td><strong>oui</strong> — alerte en ≤ 9 s (100310 + Suricata, T1046)</td>
+</tr>
+<tr>
+<td>A2 force brute SSH (≈ 5 essais/min)</td>
+<td><strong>0/5</strong></td>
+<td><strong>bloqué</strong> : le security group n'autorise :22 que depuis la zone ADMIN et le tunnel</td>
+<td><strong>oui</strong> — alerte &lt; 1 s</td>
+</tr>
+<tr>
+<td>A2 force brute formulaire (≈ 5 essais/min)</td>
+<td><strong>0/5</strong></td>
+<td><strong>bloqué</strong></td>
+<td><strong>oui</strong> — alerte &lt; 1 s</td>
+</tr>
+<tr>
+<td>A3 mouvement latéral (poste → serveur → base Cloud)</td>
+<td><strong>0/5</strong> — 0 machine atteinte sur 2</td>
+<td><strong>bloqué</strong> dès le premier saut : USERS → serveur:22 refusé, l'attaquant ne rebondit jamais</td>
+<td><strong>oui</strong> — règle 100320 (ATT&amp;CK T1021.004) + Suricata 100403</td>
+</tr>
+<tr>
+<td>A4 exfiltration de la base Cloud</td>
+<td><strong>0/5</strong></td>
+<td><strong>bloqué</strong> : 0 ligne, 0 octet ; la base (5432) est injoignable depuis un poste USERS</td>
+<td><strong>oui</strong> — règle 100330 + Suricata 100404 (ATT&amp;CK T1048)</td>
+</tr>
+</tbody>
+</table>
+<p>Sur l'ensemble de la campagne, Wazuh a produit <strong>2 924 alertes</strong> attribuées à l'attaquant 10.10.10.66, réparties sur les règles personnalisées (100310 balayage, 100320 latéral, 100330 accès base Cloud), les règles Suricata (100401-100404) et la réponse automatique <code>firewall-drop</code> (règle 651), déclenchée sur la force brute. Le détail par règle et par IP est dans <a href="../results/evidence/sprint7/wazuh-detection-snapshot.txt"><code>results/evidence/sprint7/wazuh-detection-snapshot.txt</code></a>.</p>
+<h3 id="133-comparaison-avant-apres">13.3. Comparaison AVANT / APRÈS</h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>AVANT (confiance implicite)</th>
+<th>APRÈS (Zero Trust)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Attaques de compromission réussies (A2, A3, A4)</td>
+<td>100 %</td>
+<td><strong>0 %</strong></td>
+</tr>
+<tr>
+<td>Surface vue au balayage (local)</td>
+<td>4 hôtes, 12 ports</td>
+<td>1 hôte, 1 port</td>
+</tr>
+<tr>
+<td>Surface vue au balayage (Cloud)</td>
+<td>2 hôtes, 4 ports</td>
+<td>0 hôte, 0 port</td>
+</tr>
+<tr>
+<td>Mouvement latéral</td>
+<td>2 machines atteintes</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Exfiltration</td>
+<td>200 lignes + empreintes, 7,3 Ko</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Attaques détectées</td>
+<td>2 sur 5 (force brute SSH, latéral)</td>
+<td><strong>5 sur 5</strong></td>
+</tr>
+<tr>
+<td>Délai de détection</td>
+<td>2 à 8 s (quand détecté)</td>
+<td>&lt; 1 s à 9 s</td>
+</tr>
+</tbody>
+</table>
+<p><img alt="Attaques de compromission réussies : AVANT vs APRÈS" src="../results/evidence/sprint7/charts/01-attacks-succeeded.png" /></p>
+<p><img alt="Surface exposée au balayage : AVANT vs APRÈS" src="../results/evidence/sprint7/charts/01b-recon-exposure.png" /></p>
+<p><img alt="Attaques détectées : AVANT vs APRÈS" src="../results/evidence/sprint7/charts/02-attacks-detected.png" /></p>
+<p><img alt="Temps de détection : AVANT vs APRÈS" src="../results/evidence/sprint7/charts/03-detection-time.png" /></p>
+<p><strong>Ce que l'état APRÈS montre.</strong> Depuis le même poste compromis, l'attaquant ne balaie plus que le seul service légitimement exposé (le portail SSO), ne devine plus aucun mot de passe (les formulaires locaux ont disparu au profit du SSO avec MFA, et SSH n'est plus joignable), ne rebondit plus vers le Cloud, et n'exfiltre rien. Surtout, <strong>chaque tentative est désormais signalée en quelques secondes</strong>, là où l'état AVANT laissait passer le balayage, la force brute applicative et l'exfiltration sans aucune alerte. La segmentation (pfSense + security groups AWS) fournit le blocage ; Suricata et les règles Wazuh fournissent la détection ; la réponse automatique <code>firewall-drop</code> ajoute le bannissement de l'IP sur la force brute.</p>
+<h3 id="134-ce-qui-passe-encore-et-pourquoi">13.4. Ce qui passe encore, et pourquoi</h3>
+<ul>
+<li><strong>Le portail SSO reste visible au balayage local (1 port).</strong> C'est voulu : c'est l'unique point d'entrée, et il est maintenant protégé par l'authentification et le MFA (Keycloak). Réduire l'exposition ne veut pas dire supprimer le service.</li>
+<li><strong>La détection des attaques dirigées vers le Cloud vient de pfSense, pas d'AWS.</strong> Les security groups rejettent silencieusement les paquets ; ils ne journalisent rien vers Wazuh. Les attaques A3/A4 sont détectées parce que leur trafic traverse d'abord pfSense (règles 100320/100330). Une amélioration possible : activer les <em>VPC Flow Logs</em> et les envoyer à Wazuh pour détecter aussi au bord du Cloud.</li>
+<li><strong>Un poste pleinement légitime resterait autorisé sur ce à quoi il a droit.</strong> Le Zero Trust limite la portée d'une compromission (micro-segmentation, moindre privilège, MFA), il ne rend pas un accès autorisé interdit. Le MFA et la protection anti-force-brute de Keycloak, plus les rôles <code>employee</code>/<code>finance</code>/<code>admin</code>, bornent ce qu'un compte volé peut atteindre.</li>
+</ul>
+<h3 id="135-limites-et-precautions">13.5. Limites et précautions</h3>
+<ul>
+<li>La force brute contre le Cloud a été volontairement limitée à quelques essais par minute (politique d'AWS). Un délai de détection noté « 0 s » signifie « première alerte dans la même seconde », pas un temps nul réel.</li>
+<li>La performance applicative APRÈS est mesurée sur le chemin SSO (HTTPS), différent de la sonde AVANT (HTTP direct, aujourd'hui bloquée) : seuls la latence réseau et le débit sont strictement comparables ; le temps d'accès applicatif est présenté comme le coût d'accès du Zero Trust, pas comme la même sonde.</li>
+<li>L'outil de mesure de détection ignore sa propre empreinte (requêtes <code>sudo</code> vers Wazuh), biais identifié et corrigé à l'état AVANT.</li>
+</ul>
+<h3 id="136-conclusion">13.6. Conclusion</h3>
+<p>Sur les deux sites, le passage à une architecture Zero Trust a transformé chaque attaque d'« elle réussit et passe le plus souvent inaperçue » en « elle est bloquée et détectée en quelques secondes » : 0 % de compromission contre 100 %, et 5 attaques détectées sur 5 contre 2 sur 5. Le coût de performance est négligeable sur le chemin légitime (35 ms en local, ≈ 79 ms vers le Cloud, dominé par la distance Internet), la segmentation bloquant jusqu'aux sondes réseau employées pour la mesure. L'hypothèse du projet — une architecture réseau et Cloud conçue selon le Zero Trust réduit nettement la surface d'attaque et la portée d'une compromission, au prix d'un surcoût mesuré et acceptable — est vérifiée par la mesure.</p>
+</main>
+</body>
+</html>

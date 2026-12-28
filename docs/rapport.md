@@ -519,7 +519,9 @@ Mesures refaites le 28 décembre 2026 depuis le poste client, câble identique, 
 
 *Rappel AVANT (sondes différentes, pour ordre de grandeur) : latence ICMP 2,7 ms local / 67,2 ms Cloud ; affichage d'une page 48,5 ms local / 169,7 ms Cloud.*
 
-**Lecture.** Sur le chemin autorisé, le surcoût du Zero Trust est imperceptible en local (35 ms, du même ordre que l'affichage d'une page AVANT) et reste dominé par la distance Internet côté Cloud (≈ 79 ms, proche de la latence Cloud AVANT). L'architecture durcie ne dégrade donc pas l'expérience de l'utilisateur légitime ; elle rend seulement le réseau opaque aux outils de reconnaissance. Graphique : `04-access-latency.png`.
+**Lecture.** Sur le chemin autorisé, le surcoût du Zero Trust est imperceptible en local (35 ms, du même ordre que l'affichage d'une page AVANT) et reste dominé par la distance Internet côté Cloud (≈ 79 ms, proche de la latence Cloud AVANT). L'architecture durcie ne dégrade donc pas l'expérience de l'utilisateur légitime ; elle rend seulement le réseau opaque aux outils de reconnaissance.
+
+![Temps d'accès au portail SSO (local et Cloud)](../results/evidence/sprint7/charts/04-access-latency.png)
 
 ### 13.2. Scénarios d'attaque, état APRÈS
 
@@ -557,7 +559,13 @@ Sur l'ensemble de la campagne, Wazuh a produit **2 924 alertes** attribuées à 
 | Attaques détectées | 2 sur 5 (force brute SSH, latéral) | **5 sur 5** |
 | Délai de détection | 2 à 8 s (quand détecté) | < 1 s à 9 s |
 
-Graphiques : `01-attacks-succeeded.png` (compromission 100 % → 0 %), `01b-recon-exposure.png` (surface exposée), `02-attacks-detected.png` (détection 2/5 → 5/5), `03-detection-time.png`.
+![Attaques de compromission réussies : AVANT vs APRÈS](../results/evidence/sprint7/charts/01-attacks-succeeded.png)
+
+![Surface exposée au balayage : AVANT vs APRÈS](../results/evidence/sprint7/charts/01b-recon-exposure.png)
+
+![Attaques détectées : AVANT vs APRÈS](../results/evidence/sprint7/charts/02-attacks-detected.png)
+
+![Temps de détection : AVANT vs APRÈS](../results/evidence/sprint7/charts/03-detection-time.png)
 
 **Ce que l'état APRÈS montre.** Depuis le même poste compromis, l'attaquant ne balaie plus que le seul service légitimement exposé (le portail SSO), ne devine plus aucun mot de passe (les formulaires locaux ont disparu au profit du SSO avec MFA, et SSH n'est plus joignable), ne rebondit plus vers le Cloud, et n'exfiltre rien. Surtout, **chaque tentative est désormais signalée en quelques secondes**, là où l'état AVANT laissait passer le balayage, la force brute applicative et l'exfiltration sans aucune alerte. La segmentation (pfSense + security groups AWS) fournit le blocage ; Suricata et les règles Wazuh fournissent la détection ; la réponse automatique `firewall-drop` ajoute le bannissement de l'IP sur la force brute.
 
