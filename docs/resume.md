@@ -1,14 +1,14 @@
 # Where we stopped
 
-Sprint 6 complete (full AFTER state), 27 December 2026. Tags: `before`, `after`. VM snapshots: `before` and `after` on all five VMs (plus `pre-sprint6-segmentation` and `pre-suricata` rollback points on pfSense).
+Sprint 7 largely complete (evaluation), 28 December 2026. Tags: `before`, `after`. The AFTER attack re-runs, performance, charts and rapport §13 are done; slides and the demo rehearsal remain.
 
 ## State
 
-- **Local site:** complete, shut down. 15 of 15 checks pass.
-- **AWS:** site deleted at end of this session (`terraform destroy`, 22 resources), nothing billable left — verified no instances, EIPs or non-default VPCs in `eu-north-1`. Only the budget alert remains. **Ask before recreating it.**
-- **Local VMs:** left running in the AFTER state; `after` snapshot taken on all five. pfSense keeps the tunnel configured (no peer until AWS is rebuilt).
+- **Sprint 7 results:** all attacks re-run 5× into [results/after.csv](../results/after.csv) — every attack on both sites is now **blocked and detected** (A2/A3/A4 success 100%→0%, detection 2/5→5/5, A1 surface 4h/12p→1h/1p local and 2h/4p→0 cloud). Charts, AWS-SG lockdown, Wazuh detection snapshot (MITRE T1046/T1021.004/T1048) and VM screenshots in [results/evidence/sprint7/](../results/evidence/sprint7/). Rapport §13 written. **Still TODO: slides + record/rehearse the demo (must run twice cleanly).**
+- **Performance (AFTER):** the segmentation blocks `ping`/`iperf3` themselves (proof of the lockdown), so only the legit HTTPS path is measurable — local 35 ms, cloud 79 ms, PC state usable both runs. See rapport §13.1.
+- **AWS:** brought up and torn down this session (`terraform destroy`, 25 resources) — verified no instances, EIPs or non-default VPCs in `eu-north-1`. Only the budget alert remains. **Ask before recreating it.**
+- **Local VMs:** left running in the AFTER state. Both `pfa-server` and `pfa-wazuh` were recovered from an `<inaccessible>` state caused by a force-kill (fixed the `.vbox` disk attachment to the leaf child — see the vbox-inaccessible-recovery memory). wazuh's `after` snapshot never completed, but its leaf disk holds the full Sprint-6 state.
 - **Tunnel:** configured on pfSense, disabled until the cloud site exists again.
-- **Sprint 3:** complete. The cloud site was rebuilt from the code and passes its 11 checks: see [cloud-site.md](cloud-site.md#results).
 
 ## To resume
 
