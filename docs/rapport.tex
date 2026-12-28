@@ -1,0 +1,250 @@
+\documentclass[11pt,a4paper]{report}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[french]{babel}
+
+\usepackage{geometry}
+\geometry{a4paper,margin=2.5cm,headheight=14pt}
+\usepackage{graphicx}
+\usepackage{longtable,booktabs,array,calc}
+\usepackage{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{caption}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+% ---- pandoc helper macros (custom template, so define them ourselves) ----
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\providecommand{\pandocbounded}[1]{#1}
+\makeatletter
+\providecommand{\real}[1]{#1}
+\makeatother
+
+% ---- colours ----
+\definecolor{emsired}{HTML}{7A1C2B}
+\definecolor{titlenavy}{HTML}{1A2A52}
+
+% ---- French caption/label names to match the reference ----
+\addto\captionsfrench{%
+  \renewcommand{\tablename}{Table}%
+  \renewcommand{\figurename}{Figure}%
+  \renewcommand{\contentsname}{Table des matières}%
+  \renewcommand{\bibname}{Bibliographie}%
+}
+\captionsetup{labelsep=endash,font=small,labelfont=bf,justification=centering}
+
+% ---- running headers (chapter-opening pages stay plain) ----
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small EMSI -- 5CIR -- Projet de fin d'année}
+\fancyhead[R]{\small\itshape Architecture réseau hybride Zero Trust}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\setlength{\parskip}{0.6em}
+\setlength{\parindent}{0pt}
+\captionsetup[figure]{skip=4pt}
+\hyphenation{Zero-Trust Keycloak Suricata WireGuard}
+
+\begin{document}
+
+% =========================== TITLE PAGE ===========================
+\begin{titlepage}
+\thispagestyle{empty}
+
+\noindent
+\begin{minipage}[c]{0.60\textwidth}
+  \includegraphics[height=1.9cm]{assets/emsi.png}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.38\textwidth}\raggedleft
+  \includegraphics[height=1.5cm]{assets/honoris.png}
+\end{minipage}
+
+\vspace{2mm}
+{\color{emsired}\rule{\textwidth}{1pt}}
+
+\vspace{1.4cm}
+\begin{center}
+  {\large École Marocaine des Sciences de l'Ingénieur}\\[1mm]
+  {Cycle ingénieur -- 5\textsuperscript{e} année Cybersécurité et Infrastructures Réseaux (5CIR)}
+
+  \vspace{1.3cm}
+  {\color{emsired}\scshape\large Rapport de projet de fin d'année}\\[1.5mm]
+  {\color{emsired}\scshape La sécurité des architectures réseaux avancées et du Cloud}
+
+  \vspace{1.0cm}
+  \begin{tcolorbox}[enhanced,width=0.92\textwidth,colback=black!4,colframe=black!18,
+      boxrule=0.6pt,arc=3mm,halign=center,valign=center,top=6mm,bottom=6mm]
+    {\color{titlenavy}\LARGE\bfseries Architecture réseau hybride sécurisée\\[1mm]
+     selon le modèle Zero Trust}\\[3.5mm]
+    {\large Site local pfSense et Cloud AWS :\\ mesurer la sécurité avant et après le Zero Trust}
+  \end{tcolorbox}
+\end{center}
+
+\vfill
+\noindent
+\begin{minipage}[t]{0.5\textwidth}
+  {\color{emsired}\bfseries\large Réalisé par}\\[2.5mm]
+  BENHACHIMI Walid\\
+  AARABA Khalil
+\end{minipage}\hfill
+\begin{minipage}[t]{0.45\textwidth}
+  {\color{emsired}\bfseries\large Encadré par}\\[2.5mm]
+  Mme Loubna CHAIBI
+\end{minipage}
+
+\vspace{1.2cm}
+{\color{emsired}\rule{\textwidth}{0.7pt}}
+\begin{center}\vspace{1mm}Année universitaire 2026 -- 2027\end{center}
+\end{titlepage}
+
+% =========================== FRONT MATTER ===========================
+\pagenumbering{roman}
+
+\chapter*{Remerciements}
+\addcontentsline{toc}{chapter}{Remerciements}
+Nous remercions sincèrement Mme Loubna Chaibi, notre encadrante, pour son
+accompagnement, ses conseils et sa disponibilité tout au long de ce projet.
+
+Nous remercions également l'ensemble des enseignants de l'EMSI, et en
+particulier ceux de la filière Cybersécurité et Infrastructures Réseaux, pour
+la formation qu'ils nous ont apportée.
+
+Enfin, nous remercions les membres du jury d'avoir accepté d'évaluer ce
+travail, ainsi que nos familles et nos camarades pour leur soutien.
+
+\chapter*{Résumé}
+\addcontentsline{toc}{chapter}{Résumé}
+Beaucoup d'entreprises répartissent leurs applications entre leurs propres
+locaux et le Cloud ; leur réseau n'a donc plus de frontière unique à défendre.
+Le modèle Zero Trust supprime la confiance accordée à un poste du seul fait
+qu'il est interne : chaque accès doit être autorisé selon l'identité de
+l'utilisateur et la ressource demandée.
+
+Dans ce projet, nous avons construit un réseau hybride complet --- un site local
+(pfSense, sous VirtualBox) et un site Cloud (AWS) reliés par un tunnel chiffré
+WireGuard --- puis nous l'avons évalué dans deux états : confiance implicite
+(AVANT), puis Zero Trust (APRÈS). Les mêmes quatre attaques sont lancées depuis
+un poste compromis : reconnaissance, force brute, mouvement latéral et
+exfiltration. L'état APRÈS combine authentification unique et second facteur
+(Keycloak), micro-segmentation (pfSense et \textit{security groups} AWS) et
+détection (Suricata et Wazuh) avec réponse automatique.
+
+Résultat : les attaques de compromission réussies passent de 100~\% à 0~\%, les
+attaques détectées de 2 sur 5 à 5 sur 5, pour un surcoût de performance
+négligeable sur le chemin légitime (35~ms en local, environ 79~ms vers le
+Cloud).
+
+\vspace{2mm}
+\noindent\textbf{Mots-clés :} Zero Trust, réseau hybride, Cloud, pfSense, AWS,
+WireGuard, Keycloak, Suricata, Wazuh, test d'intrusion.
+
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+Many companies spread their applications between their own premises and the
+Cloud, so their network no longer has a single boundary to defend. The Zero
+Trust model removes the trust granted to a host simply because it sits inside
+the network: every access must be authorised according to the user's identity
+and the requested resource.
+
+In this project, we built a complete hybrid network --- a local site (pfSense,
+under VirtualBox) and a Cloud site (AWS) joined by an encrypted WireGuard
+tunnel --- and evaluated it in two states: implicit trust (BEFORE), then Zero
+Trust (AFTER). The same four attacks are launched from a compromised host:
+reconnaissance, brute force, lateral movement and exfiltration. The AFTER state
+combines single sign-on and a second factor (Keycloak), micro-segmentation
+(pfSense and AWS security groups) and detection (Suricata and Wazuh) with an
+automatic response.
+
+As a result, successful compromise attacks drop from 100\% to 0\%, detected
+attacks rise from 2 out of 5 to 5 out of 5, with a negligible performance cost
+on the legitimate path (35~ms locally, about 79~ms to the Cloud).
+
+\vspace{2mm}
+\noindent\textbf{Keywords:} Zero Trust, hybrid network, Cloud, pfSense, AWS,
+WireGuard, Keycloak, Suricata, Wazuh, penetration testing.
+
+\tableofcontents
+
+% =========================== BODY ===========================
+\clearpage
+\pagenumbering{arabic}
+
+\chapter*{Introduction générale}
+\addcontentsline{toc}{chapter}{Introduction générale}
+Beaucoup d'entreprises répartissent aujourd'hui leurs applications entre leurs
+propres locaux et le Cloud. Leur réseau n'a donc plus de frontière unique à
+défendre. Pourtant, le modèle classique repose encore sur cette frontière : ce
+qui est à l'extérieur est suspect, ce qui est à l'intérieur est considéré comme
+fiable.
+
+Ce modèle a une faiblesse connue. Si un attaquant prend le contrôle d'un seul
+poste interne, il hérite de la confiance accordée à ce poste et peut chercher à
+atteindre les serveurs, puis le Cloud. Le modèle Zero Trust supprime cette
+confiance implicite : être connecté au réseau interne ne donne aucun droit, et
+chaque accès doit être autorisé selon l'identité de l'utilisateur et la
+ressource demandée.
+
+Ce projet pose donc la question suivante : \textit{dans quelle mesure le modèle
+Zero Trust réduit-il ce qu'un attaquant peut atteindre depuis un poste
+compromis, et à quel coût en performance ?} Pour y répondre, nous construisons
+un réseau hybride complet, composé d'un site local et d'un site AWS, puis nous
+l'évaluons dans deux états --- AVANT (tout ce qui est interne est considéré comme
+fiable) et APRÈS (les principes Zero Trust sont appliqués) --- avec les mêmes
+attaques et les mêmes mesures de performance. La réponse s'appuie ainsi sur des
+mesures et non sur des affirmations.
+
+Le rapport suit ce plan : état de l'art, analyse des besoins, architecture
+générale, sites local et Cloud, supervision, modèle de menace, méthode
+d'évaluation, résultats AVANT, gestion des identités, segmentation et
+détection, puis résultats APRÈS, discussion et conclusion.
+
+\input{rapport-body.tex}
+
+\chapter*{Conclusion}
+\addcontentsline{toc}{chapter}{Conclusion}
+Sur les deux sites, le passage à une architecture Zero Trust a transformé
+chaque attaque d'\guillemotleft{} elle réussit et passe le plus souvent inaperçue \guillemotright{} en \guillemotleft{} elle
+est bloquée et détectée en quelques secondes \guillemotright{} : 0~\% de compromission contre
+100~\%, et 5 attaques détectées sur 5 contre 2 sur 5. Le coût de performance est
+négligeable sur le chemin légitime (35~ms en local, environ 79~ms vers le
+Cloud, dominé par la distance Internet), la segmentation bloquant jusqu'aux
+sondes réseau employées pour la mesure. L'hypothèse du projet --- une architecture
+réseau et Cloud conçue selon le Zero Trust réduit nettement la surface d'attaque
+et la portée d'une compromission, au prix d'un surcoût mesuré et acceptable ---
+est vérifiée par la mesure.
+
+\vspace{2mm}
+\textbf{Perspectives.} Activer les \textit{VPC Flow Logs} d'AWS et les envoyer à
+Wazuh pour détecter aussi au bord du Cloud ; conserver la clé privée WireGuard
+de la passerelle dans un gestionnaire de secrets ; ajouter la vérification de
+l'état de santé des postes, dernière brique du modèle Zero Trust non traitée
+ici.
+
+% =========================== BIBLIOGRAPHY ===========================
+\begin{thebibliography}{9}
+\addcontentsline{toc}{chapter}{Bibliographie}
+\bibitem{nist} S. Rose, O. Borchert, S. Mitchell, S. Connelly,
+  \textit{Zero Trust Architecture}, NIST SP 800-207, août 2020.
+  \url{https://doi.org/10.6028/NIST.SP.800-207}
+\bibitem{anssi1} ANSSI, \textit{Le modèle Zero Trust}, avis scientifique et
+  technique, avril 2021.
+\bibitem{anssi2} ANSSI, \textit{Modèle Zero Trust : les fondamentaux}, v1.0,
+  juin 2025.
+\bibitem{gambo} M. L. Gambo, A. Almulhem, \textit{Zero Trust Architecture: A
+  Systematic Literature Review}, 2025. \url{https://arxiv.org/abs/2503.11659}
+\bibitem{weinberg} A. I. Weinberg, K. Cohen, \textit{Zero Trust Implementation
+  in the Emerging Technologies Era: Survey}, 2024.
+  \url{https://arxiv.org/abs/2401.09575}
+\bibitem{wireguard} H. Djuitcheu et al., \textit{Lightweight Security for
+  Private Networks: Real-World Evaluation of WireGuard}, 2025.
+  \url{https://arxiv.org/abs/2512.10135}
+\bibitem{kannan} P. G. Kannan et al., \textit{Benchmarking Tunnel and
+  Encryption Methodologies in Cloud Environments}, 2022.
+  \url{https://arxiv.org/abs/2203.02142}
+\bibitem{awspentest} AWS, \textit{Penetration Testing Policy}.
+  \url{https://aws.amazon.com/security/penetration-testing/}
+\end{thebibliography}
+
+\end{document}

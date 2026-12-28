@@ -1,0 +1,1359 @@
+\chapter{État de l'art}\label{uxe9tat-de-lart}
+
+\section{Du modèle périmétrique au Zero
+Trust}\label{du-moduxe8le-puxe9rimuxe9trique-au-zero-trust}
+
+Pendant longtemps, la sécurité des réseaux a reposé sur la défense d'un
+périmètre : un pare-feu séparait l'extérieur, jugé hostile, de
+l'intérieur, jugé fiable ; un utilisateur distant rejoignait cet
+intérieur par un VPN. La mobilité des postes et l'hébergement d'une
+partie des applications dans le Cloud effacent ce périmètre unique : il
+n'existe plus de frontière nette à défendre.
+
+Le modèle Zero Trust répond à ce constat. Le document de référence,
+\emph{Zero Trust Architecture} (NIST SP 800-207, 2020), en pose la règle
+centrale : aucune confiance n'est accordée en fonction de la seule
+position réseau. Chaque demande d'accès est évaluée individuellement,
+selon l'identité de l'utilisateur, l'état du poste et le contexte, puis
+appliquée par un point de décision (\emph{Policy Decision Point}) et un
+point d'application (\emph{Policy Enforcement Point}). Le texte énonce
+des principes directeurs : toutes les ressources sont identifiées, toute
+communication est protégée quelle que soit sa provenance, l'accès est
+accordé par session et au plus juste privilège, la politique est
+dynamique, et l'ensemble est surveillé en continu.
+
+En France, l'ANSSI précise cette approche (\emph{Le modèle Zero Trust},
+2021 ; \emph{Modèle Zero Trust : les fondamentaux}, 2025). Elle insiste
+sur deux points utiles à ce projet : le Zero Trust est une démarche, non
+un produit à acheter ; et il complète les défenses périmétriques plutôt
+qu'il ne les remplace, son adoption devant être progressive et s'appuyer
+sur une identité forte (authentification multifacteur), une segmentation
+fine et une journalisation centralisée. Des synthèses récentes de la
+recherche (Gambo et Almulhem, 2025 ; Weinberg et Cohen, 2024) confirment
+que l'identité est la pierre angulaire du modèle et que ses principales
+difficultés sont la micro-segmentation et le coût d'exploitation.
+
+\section{Tunnels chiffrés entre un site et le
+Cloud}\label{tunnels-chiffruxe9s-entre-un-site-et-le-cloud}
+
+Relier un site local à un site Cloud suppose un transport chiffré
+au-dessus d'Internet. Deux approches dominent. IPsec est mature,
+normalisé et très répandu, mais sa configuration est réputée complexe.
+WireGuard est plus récent : intégré au noyau, d'une base de code
+réduite, il s'appuie sur une cryptographie moderne (Curve25519,
+ChaCha20) et une configuration courte.
+
+Les évaluations expérimentales (Djuitcheu et al., 2025, sur WireGuard en
+conditions réelles ; Kannan et al., 2022, sur la comparaison des
+méthodes de tunnel et de chiffrement en environnement Cloud) montrent
+que les performances dépendent fortement de l'environnement et ne
+classent pas WireGuard systématiquement au-dessus d'IPsec. Le choix de
+WireGuard dans ce projet se justifie donc par son coût et sa simplicité
+--- une configuration courte, facile à détruire et recréer à volonté
+avec le site Cloud --- et non par une supériorité de débit.
+
+\section{Positionnement du projet}\label{positionnement-du-projet}
+
+La littérature offre de nombreuses synthèses conceptuelles du Zero Trust
+et plusieurs bancs d'essai de tunnels chiffrés, mais, à notre
+connaissance, peu de travaux mesurent les \emph{mêmes} attaques avant et
+après l'application du Zero Trust sur un réseau hybride complet. La
+contribution de ce projet est précisément là : un laboratoire hybride
+reproductible (site local pfSense + site AWS), évalué dans deux états
+--- confiance implicite puis Zero Trust --- contre quatre attaques
+(reconnaissance, force brute, mouvement latéral, exfiltration), en
+mesurant à la fois le blocage et la détection, ainsi que le coût en
+performance. L'apport est modeste mais entièrement fondé sur la mesure.
+Les tests respectent la politique de tests d'intrusion d'AWS (pas
+d'envoi massif de demandes de connexion, pas d'outil de commande et
+contrôle), d'où la limitation volontaire de la force brute côté Cloud.
+
+\chapter{Analyse des besoins}\label{analyse-des-besoins}
+
+\section{Besoins fonctionnels}\label{besoins-fonctionnels}
+
+{
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+N°
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Besoin
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+F1 & Un employé consulte l'application RH hébergée sur le site local et
+celle hébergée dans le Cloud \\
+F2 & Les deux sites communiquent par un lien chiffré \\
+F3 & Un utilisateur s'authentifie une seule fois, avec un second
+facteur \\
+F4 & L'accès à une application dépend du rôle de l'utilisateur \\
+F5 & Les événements de sécurité des deux sites sont centralisés \\
+\end{longtable}
+}
+
+\section{Besoins de sécurité}\label{besoins-de-suxe9curituxe9}
+
+{
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+N°
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Besoin
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+S1 & Aucun serveur applicatif n'est exposé directement sur Internet \\
+S2 & Tout flux non nécessaire est refusé et journalisé (état APRÈS) \\
+S3 & Les journaux conservent la véritable adresse source \\
+S4 & Les machines du laboratoire ne peuvent jamais atteindre un réseau
+réel \\
+\end{longtable}
+}
+
+\section{Contraintes}\label{contraintes}
+
+\begin{itemize}
+\tightlist
+\item
+  Un seul ordinateur de 20 Go de mémoire héberge tout le site local.
+\item
+  Le budget Cloud est limité à des crédits gratuits : le site AWS doit
+  pouvoir être supprimé et recréé à volonté.
+\item
+  Toutes les données sont fictives.
+\end{itemize}
+
+\section{Hors du périmètre}\label{hors-du-puxe9rimuxe8tre}
+
+La haute disponibilité, le déploiement sur plusieurs régions, Kubernetes
+et la vérification de l'état de santé des postes ne sont pas traités. Ce
+dernier point fait partie du modèle Zero Trust : son absence est une
+limite du projet.
+
+\chapter{Architecture générale}\label{architecture-guxe9nuxe9rale}
+
+Le réseau hybride réunit un site local virtualisé (VirtualBox) et un
+site Cloud (AWS, région eu-north-1), reliés par un tunnel chiffré
+WireGuard. Le site local comprend trois zones séparées par pfSense :
+utilisateurs (10.10.10.0/24 --- poste client et Kali), serveurs
+(10.10.20.0/24 --- application RH) et administration (10.10.30.0/24 ---
+Wazuh). Le site Cloud comprend un sous-réseau public, qui ne contient
+que la passerelle (10.20.1.0/24), et un sous-réseau privé, qui contient
+l'application RH et sa base PostgreSQL (10.20.2.0/24).
+
+Les composants se répartissent les rôles définis par le modèle Zero
+Trust :
+
+{
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Rôle
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Composant
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+État
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Décider de l'accès & Keycloak : identité, second facteur, rôles &
+prévu \\
+Appliquer la décision aux applications & Nginx et oauth2-proxy &
+prévu \\
+Appliquer la décision au réseau & pfSense et groupes de sécurité AWS &
+en place, règles permissives (AVANT) \\
+Observer & Wazuh & en place \\
+Observer & Suricata & prévu \\
+\end{longtable}
+}
+
+\chapter{Site local}\label{site-local}
+
+\section{Zones et machines}\label{zones-et-machines}
+
+Le site local est divisé en trois zones. pfSense est le seul point de
+passage entre elles : tout échange entre deux zones est donc contrôlé et
+journalisé au même endroit.
+
+{
+\begin{longtable}[]{@{}llll@{}}
+\toprule\noalign{}
+Machine & Zone & Adresse & Mémoire \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+pfSense & toutes & première adresse de chaque zone & 1,5 Go \\
+Client & utilisateurs & 10.10.10.10 & 0,75 Go \\
+Kali, poste compromis & utilisateurs & 10.10.10.66 & 1 Go \\
+Serveur applicatif & serveurs & 10.10.20.10 & 1,5 Go \\
+Wazuh & administration & 10.10.30.10 & 4 Go \\
+\end{longtable}
+}
+
+Le premier dimensionnement demandait 13 Go de mémoire. Des mesures de
+consommation réelle ont permis de le ramener à 8,75 Go, ce qui rend
+possible le fonctionnement simultané des cinq machines.
+
+\section{Application protégée}\label{application-protuxe9guxe9e}
+
+L'application RH est un petit portail web (Flask et PostgreSQL)
+contenant 200 employés fictifs. Elle journalise les connexions réussies,
+les échecs et les exports, avec l'utilisateur et l'adresse source. Le
+même code est déployé sur les deux sites.
+
+\section{Confinement du laboratoire}\label{confinement-du-laboratoire}
+
+Une règle permanente de pfSense interdit aux machines du laboratoire
+d'atteindre l'ordinateur hôte et tout réseau privé extérieur au
+laboratoire. Elle reste active dans les deux états et ne fait pas partie
+de la comparaison.
+
+Cette règle a été corrigée en cours de projet. La première version ne
+couvrait que les plages \texttt{192.168.0.0/\allowbreak{}16} et
+\texttt{172.16.0.0/\allowbreak{}12}, alors qu'une grande partie de la plage
+\texttt{10.0.0.0/\allowbreak{}8} restait accessible. Un test ajouté à cette occasion
+échouait avant la correction et réussit depuis.
+
+\section{Difficultés rencontrées}\label{difficultuxe9s-rencontruxe9es}
+
+{
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Problème
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Cause ou constat
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Solution
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Le serveur se fige sous la charge, une fois pendant 310 s & Se produit
+avec 2 processeurs virtuels, VirtualBox fonctionnant en mode de repli &
+1 processeur par machine : aucun blocage pendant les tests de 60 s \\
+Débit d'environ 2 Mbit/s à travers pfSense & Cartes réseau virtio &
+Cartes Intel 82540EM : environ 23 Mbit/s \\
+Wazuh ne démarre pas toujours & Délai de démarrage par défaut trop court
+pour cette machine & Délai porté à 10 minutes \\
+\end{longtable}
+}
+
+\chapter{Site Cloud et
+interconnexion}\label{site-cloud-et-interconnexion}
+
+\section{Architecture AWS}\label{architecture-aws}
+
+Le réseau AWS (10.20.0.0/16) comprend un sous-réseau public, qui ne
+contient que la passerelle, et un sous-réseau privé, qui contient
+l'application et sa base de données. Le serveur applicatif n'a pas
+d'adresse publique. Le port UDP 51820 de WireGuard est le seul ouvert
+sur Internet.
+
+Les disques sont chiffrés, le service de métadonnées exige IMDSv2 et les
+serveurs ne possèdent aucun droit AWS qu'un attaquant pourrait
+réutiliser.
+
+\section{Choix techniques}\label{choix-techniques}
+
+{
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Besoin
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Solution retenue
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Alternative écartée
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Raison
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Relier les deux sites & WireGuard sur une petite instance & AWS
+Site-to-Site VPN & Le service géré est facturé à chaque heure de
+connexion \\
+Accès sortant du sous-réseau privé & Traduction d'adresses sur la
+passerelle & AWS NAT Gateway & Coût \\
+Déploiement & Terraform & Console AWS & Reproductible, et supprimable
+après chaque séance \\
+\end{longtable}
+}
+
+pfSense établit lui-même le tunnel : aucun port n'est ouvert sur le
+routeur du réseau local. Le tunnel conserve les adresses sources, ce qui
+permet de savoir quelle machine locale est à l'origine d'une action dans
+le Cloud.
+
+\section{Coût}\label{couxfbt}
+
+Le site coûte environ 0,04 \$ par heure, soit 0,16 \$ pour une séance de
+4 heures. Il coûterait environ 29 \$ par mois s'il restait allumé. Il
+est donc supprimé à la fin de chaque séance.
+
+\section{Vérifications}\label{vuxe9rifications}
+
+{
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Vérification
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Résultat
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Création des 22 ressources AWS & 44 s \\
+Installation de l'application & 52 s \\
+Latence du tunnel, de pfSense au serveur applicatif & 74 ms en moyenne,
+aucune perte sur 10 paquets \\
+Ports TCP ouverts, vus d'Internet & 0 sur 1 050 testés \\
+Connexion capturée à l'intérieur du tunnel & lisible \\
+Même connexion capturée côté Internet & illisible, uniquement des
+paquets WireGuard \\
+\end{longtable}
+}
+
+La cinquième ligne montre une limite importante de l'état AVANT : le
+tunnel protège les données sur Internet, mais pas contre une personne
+déjà présente sur l'un des deux sites.
+
+\section{Limites}\label{limites}
+
+\begin{itemize}
+\tightlist
+\item
+  La passerelle est un point de défaillance unique.
+\item
+  Sa clé privée WireGuard est transmise dans ses données de démarrage.
+  En production, elle serait conservée dans un gestionnaire de secrets.
+\item
+  L'analyse des ports porte sur les ports TCP 1 à 1024 et 26 autres
+  ports courants, et non sur la totalité.
+\end{itemize}
+
+\chapter{Supervision}\label{supervision}
+
+Wazuh 4.14.12 centralise les journaux des deux sites.
+
+{
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Source
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Transmission
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Serveur local et serveurs AWS : système, SSH, application, base de
+données & agent Wazuh \\
+pfSense : pare-feu et système & syslog \\
+\end{longtable}
+}
+
+Dans l'état AVANT, Wazuh n'utilise que ses règles par défaut. Tous les
+événements sont néanmoins archivés. Cela permet de distinguer trois cas
+: un événement non enregistré, enregistré sans alerte, ou signalé par
+une alerte.
+
+Les horloges de toutes les machines surveillées sont synchronisées,
+condition nécessaire pour mesurer un délai de détection.
+
+\chapter{Modèle de menace}\label{moduxe8le-de-menace}
+
+\textbf{Hypothèse de départ.} L'attaquant contrôle déjà un poste de la
+zone utilisateurs. La façon dont il l'a obtenu n'est pas étudiée.
+
+\textbf{Ce qu'il cherche à atteindre.} Les données des employés, les
+comptes utilisateurs et les serveurs des deux sites.
+
+\textbf{Ce qu'il ne contrôle pas.} L'ordinateur hôte, le projet AWS,
+pfSense et Wazuh.
+
+{
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+N°
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Scénario
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Grandeur mesurée
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+A1 & Reconnaissance du réseau & machines et ports accessibles \\
+A2 & Recherche d'un mot de passe & réussite, nombre d'essais avant
+blocage \\
+A3 & Déplacement d'un site à l'autre avec un mot de passe volé &
+machines atteintes \\
+A4 & Extraction de la base de données & volume extrait \\
+\end{longtable}
+}
+
+\chapter{Méthode d'évaluation}\label{muxe9thode-duxe9valuation}
+
+\section{États comparés}\label{uxe9tats-comparuxe9s}
+
+{
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+AVANT : confiance implicite
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+APRÈS : Zero Trust
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Entre les zones & tout est autorisé & refus par défaut, exceptions
+explicites \\
+Applications & accès direct, mot de passe seul & proxy, authentification
+unique, second facteur et rôle \\
+SSH & mots de passe, depuis toutes les zones & clés uniquement, depuis
+la zone d'administration \\
+Groupes de sécurité AWS & tout est autorisé depuis le tunnel et le
+réseau AWS & ports nécessaires uniquement \\
+Suricata & arrêté & alerte, puis blocage \\
+Wazuh & collecte, règles par défaut & règles dédiées et réponse
+automatique \\
+\end{longtable}
+}
+
+\section{Mesures de sécurité}\label{mesures-de-suxe9curituxe9}
+
+Chaque scénario est exécuté cinq fois dans chaque état. On relève la
+réussite, la détection et le délai de détection.
+
+\section{Mesures de performance}\label{mesures-de-performance}
+
+Un script mesure, depuis le poste client et pour chacun des deux sites :
+
+{
+\begin{longtable}[]{@{}ll@{}}
+\toprule\noalign{}
+Mesure & Échantillons par exécution \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Latence & 50 \\
+Débit, dans chaque sens & 3 essais de 5 s \\
+Durée d'une connexion à l'application & 10 \\
+Durée d'affichage d'une page & 100 \\
+\end{longtable}
+}
+
+Tous les échantillons sont conservés, et pas seulement leur moyenne. Les
+tests s'exécutent l'un après l'autre pour ne pas se perturber.
+
+\section{Conditions à respecter}\label{conditions-uxe0-respecter}
+
+\begin{itemize}
+\tightlist
+\item
+  Les cinq machines fonctionnent, avec la même mémoire dans les deux
+  états.
+\item
+  Le navigateur et les jeux sont fermés sur l'ordinateur hôte.
+\item
+  Le processeur de l'ordinateur hôte est dans son état habituel. Le
+  script enregistre sa vitesse et sa charge, et signale les exécutions
+  inutilisables.
+\item
+  La connexion Internet est la même dans les deux états, au même endroit
+  et par le même moyen (câble ou Wi-Fi).
+\end{itemize}
+
+\section{Cadre des tests}\label{cadre-des-tests}
+
+Les tests visent uniquement notre laboratoire. Ils respectent la
+politique d'AWS, qui interdit notamment le déni de service et l'envoi
+massif de demandes de connexion : le scénario A2 est donc fortement
+ralenti sur le site Cloud.
+
+\section{Portée des résultats}\label{portuxe9e-des-ruxe9sultats}
+
+Le site local fonctionne sur un seul ordinateur, avec un débit limité
+par la virtualisation. Les résultats de performance n'ont donc de sens
+que comparés entre eux et ne représentent pas un environnement de
+production.
+
+\chapter{Résultats AVANT}\label{ruxe9sultats-avant}
+
+\section{Performance}\label{performance}
+
+Mesures du 27 décembre 2026, connexion par câble, trois exécutions
+regroupées. Chaque valeur est une médiane ; la plage entre parenthèses
+va du minimum au maximum.
+
+{
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Mesure
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Site local
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Site AWS
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Échantillons par site
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Latence & 2,7 ms (2,0 à 4,4) & 67,2 ms (66,5 à 131,0) & 150 \\
+Débit montant & 24,0 Mbit/s (23,1 à 26,1) & 9,5 Mbit/s (5,0 à 19,0) &
+9 \\
+Débit descendant & 23,7 Mbit/s (22,4 à 25,6) & 26,4 Mbit/s (22,4 à 27,3)
+& 9 \\
+Connexion à l'application & 241 ms (211 à 558) & 252 ms (248 à 375) &
+30 \\
+Affichage d'une page & 48,5 ms (39,9 à 132,4) & 169,7 ms (160,2 à 185,8)
+& 300 \\
+\end{longtable}
+}
+
+Aucun paquet n'a été perdu.
+
+\textbf{Lecture des résultats}
+
+\begin{itemize}
+\tightlist
+\item
+  L'affichage d'une page depuis AWS demande au moins deux
+  allers-retours, soit environ 134 ms sur 170. Le temps dépend donc
+  surtout de la distance.
+\item
+  Le débit montant vers AWS varie du simple au quadruple. Il ne
+  permettra pas de mettre en évidence un faible écart entre AVANT et
+  APRÈS.
+\item
+  La latence vers AWS dépend du chemin emprunté sur Internet : elle
+  était d'environ 76 ms une demi-heure plus tôt. Il faudra comparer les
+  temps de réponse en tenant compte de la latence mesurée au même
+  moment.
+\end{itemize}
+
+\textbf{Un biais détecté et corrigé.} Lors d'une première série, le
+temps d'affichage local est passé de 50 à 25 ms pendant une exécution.
+Des mesures complémentaires ont montré que des temps aussi courts
+apparaissaient quand Windows augmentait la vitesse du processeur,
+habituellement maintenue à 60 \% de sa valeur nominale. Cette série a
+été écartée et les mesures ont été refaites en enregistrant l'état du
+processeur.
+
+\section{Scénarios d'attaque, état
+AVANT}\label{scuxe9narios-dattaque-uxe9tat-avant}
+
+Chaque attaque a été lancée 5 fois depuis Kali (10.10.10.66), le 27
+décembre 2026. \guillemotleft{} Détecté \guillemotright{} signifie que Wazuh a produit une alerte ; \guillemotleft{}
+collecté \guillemotright{} signifie que l'événement a été archivé sans alerte. Les
+preuves (sorties des outils et extraits de Wazuh, sans mot de passe ni
+clé) sont dans \texttt{results/\allowbreak{}evidence/\allowbreak{}}.
+
+\textbf{Site local}
+
+{
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Attaque
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Réussite
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Résultat
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Détection Wazuh
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+A1 balayage (zones serveurs et admin) & 5/5 & 4 hôtes, 12 ports ouverts
+& non --- collecté (\textasciitilde500 événements par essai), aucune
+alerte \\
+A2 force brute SSH & 5/5 & mot de passe trouvé & oui --- alerte en 2 à 8
+s (règles 5760/5763) \\
+A2 force brute sur le formulaire de connexion & 5/5 & mot de passe
+trouvé & non --- collecté (20 événements par essai), aucune alerte \\
+\end{longtable}
+}
+
+\textbf{Site Cloud}
+
+{
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Attaque
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Réussite
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Résultat
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Détection Wazuh
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+A1 balayage (sous-réseaux de la VPC) & 5/5 & 2 hôtes, 4 ports ouverts &
+non --- collecté (\textasciitilde750 événements par essai), aucune
+alerte \\
+A2 force brute SSH (limitée à \textasciitilde5 essais/min) & 5/5 & mot
+de passe trouvé & oui --- alerte en quelques secondes \\
+A2 force brute formulaire (limitée à \textasciitilde5 essais/min) & 5/5
+& mot de passe trouvé & non --- collecté (\textasciitilde20 événements
+par essai), aucune alerte \\
+A3 mouvement latéral (poste $\rightarrow$ serveur $\rightarrow$ base Cloud) & 5/5 & 2 machines
+atteintes sur 2 & partielle --- seule la connexion SSH est signalée
+(règle 5715), pas l'accès à la base \\
+A4 exfiltration de la base Cloud & 5/5 & 200 lignes et la table des
+comptes (empreintes de mots de passe), 7,3 Ko & non --- 2 événements
+collectés, aucune alerte \\
+\end{longtable}
+}
+
+\textbf{Ce que l'état AVANT montre.} Depuis un seul poste compromis,
+l'attaquant balaie les deux sites, devine deux mots de passe faibles,
+rebondit jusqu'à la base de données du Cloud et en exfiltre le contenu,
+y compris les empreintes de mots de passe. Wazuh, avec ses règles par
+défaut, enregistre presque tout mais n'alerte que sur la force brute
+SSH. Le balayage, la force brute applicative et l'exfiltration passent
+sans alerte. C'est le point de départ que l'état APRÈS doit améliorer.
+
+\textbf{Limites et précautions.} La force brute contre le Cloud a été
+volontairement ralentie à quelques essais par minute, la politique d'AWS
+interdisant l'envoi massif de demandes de connexion ; la version rapide
+n'a servi que sur le site local. Les mots de passe des deux sites
+diffèrent, ce qui a été pris en compte. La \guillemotleft{} détection \guillemotright{} du mouvement
+latéral correspond en réalité à la journalisation d'une connexion SSH
+réussie, pas à la reconnaissance d'une attaque. Enfin, un biais de
+mesure a été corrigé : l'outil d'aide interrogeait Wazuh avec
+\texttt{sudo}, et le serveur journalisait cette commande comme une
+alerte \guillemotleft{} sudo to ROOT \guillemotright{} contenant le texte recherché ; l'outil ignore
+désormais sa propre empreinte.
+
+\chapter{Gestion des identités}\label{gestion-des-identituxe9s}
+
+Dans l'état APRÈS, aucune application ne s'ouvre sans une identité
+vérifiée et le bon rôle. L'autorité de décision est centralisée dans
+Keycloak ; l'application du verdict est répartie sur un proxy
+d'authentification devant chaque application.
+
+\section{Composants}\label{composants}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Keycloak} (serveur local, conteneur Docker) héberge le domaine
+  \texttt{pfa} et sert de fournisseur d'identité OpenID Connect. Il est
+  publié en HTTPS sous \texttt{sso.pfa.lab}.
+\item
+  \textbf{Autorité de certification de laboratoire} (\texttt{local/\allowbreak{}ca/\allowbreak{}})
+  : une CA racine propre au projet signe les certificats de
+  \texttt{sso.pfa.lab} / \texttt{rh.pfa.lab} (serveur local) et de
+  \texttt{finance.pfa.lab} (passerelle cloud). Son certificat racine est
+  installé sur le poste client ; les navigateurs et les proxys font
+  alors confiance à toute la chaîne, sans avertissement.
+\item
+  \textbf{Nginx + oauth2-proxy} devant chaque application : Nginx
+  termine le TLS et refuse tout accès par IP (serveur par défaut $\rightarrow$ 444)
+  ; oauth2-proxy impose la connexion OIDC et ne laisse passer que les
+  groupes autorisés.
+\item
+  \textbf{Résolution de noms} : pfSense (Unbound) redirige
+  \texttt{sso.pfa.lab} et \texttt{rh.pfa.lab} vers le serveur local et
+  \texttt{finance.pfa.lab} vers la passerelle cloud.
+\end{itemize}
+
+\section{Rôles et utilisateurs de
+test}\label{ruxf4les-et-utilisateurs-de-test}
+
+Les rôles sont portés par des \textbf{groupes} Keycloak, exposés dans la
+revendication \texttt{groups} du jeton d'identité et lus par
+oauth2-proxy.
+
+{
+\begin{longtable}[]{@{}llll@{}}
+\toprule\noalign{}
+Utilisateur & Groupe & MFA & Mot de passe \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+amina & employee & TOTP imposé & généré, dans \texttt{secrets/\allowbreak{}} \\
+samir & finance & TOTP imposé & généré, dans \texttt{secrets/\allowbreak{}} \\
+rachid & admin & TOTP imposé & généré, dans \texttt{secrets/\allowbreak{}} \\
+\end{longtable}
+}
+
+\section{Matrice d'accès}\label{matrice-daccuxe8s}
+
+{
+\begin{longtable}[]{@{}lll@{}}
+\toprule\noalign{}
+Application & Nom & Groupes autorisés \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+RH (site local) & \texttt{rh.pfa.lab} & employee, finance, admin \\
+Portail Finance (site cloud) & \texttt{finance.pfa.lab} & finance,
+admin \\
+\end{longtable}
+}
+
+Un \texttt{employee} entre donc dans l'application RH mais est refusé
+par le Portail Finance : c'est la décision Zero Trust caractéristique,
+un accès refusé non par le réseau mais par l'identité et le rôle.
+
+\section{MFA et protection contre la force
+brute}\label{mfa-et-protection-contre-la-force-brute}
+
+Le domaine impose l'action \texttt{CONFIGURE\_TOTP} par défaut à chaque
+utilisateur : un mot de passe correct ne suffit pas, l'utilisateur est
+renvoyé vers l'enrôlement puis la saisie d'un code à usage unique avant
+d'atteindre l'application. La protection contre la force brute est
+activée (verrouillage après 5 échecs, attente jusqu'à 900 s).
+
+\section{Séquence de connexion (Portail
+Finance)}\label{suxe9quence-de-connexion-portail-finance}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Le client demande \texttt{finance.pfa.lab} ; le proxy répond par une
+  redirection 302 vers le SSO (PKCE S256).
+\item
+  Sur Keycloak, l'utilisateur saisit son mot de passe, puis un code TOTP
+  à usage unique.
+\item
+  Keycloak renvoie un code d'autorisation ; le proxy l'échange, avec son
+  \emph{verifier}, contre un jeton d'identité.
+\item
+  Le proxy lit la revendication \texttt{groups} du jeton :
+  \texttt{finance} ou \texttt{admin} donne un accès 200 à l'application
+  ; \texttt{employee} reçoit un 403.
+\end{enumerate}
+
+\section{Envoi des connexions à
+Wazuh}\label{envoi-des-connexions-uxe0-wazuh}
+
+Keycloak écrit ses évènements (\texttt{org.keycloak.events}) dans un
+fichier journal lu par l'agent Wazuh du serveur. Un décodeur et des
+règles dédiés (\texttt{local/\allowbreak{}wazuh/\allowbreak{}keycloak-*.xml}) extraient le type
+d'évènement, le client, l'adresse IP et l'erreur :
+
+{
+\begin{longtable}[]{@{}lll@{}}
+\toprule\noalign{}
+Règle & Évènement & Niveau \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+100201 & \texttt{LOGIN\_ERROR} (échec d'authentification) & 5 \\
+100202 & 5 échecs en 120 s depuis la même IP & 10 \\
+100203 & \texttt{LOGIN} réussi & 3 \\
+\end{longtable}
+}
+
+\section{Vérifications}\label{vuxe9rifications-1}
+
+{
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Vérification
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Résultat
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Mot de passe correct sans MFA (amina, site RH) & renvoyé vers
+\texttt{CONFIGURE\_TOTP}, l'application n'est jamais atteinte \\
+\texttt{employee} (amina) sur le Portail Finance & HTTP 403, accès
+refusé \\
+\texttt{finance} (samir) sur le Portail Finance & HTTP 200, page \guillemotleft{}
+Portail Finance \guillemotright{} \\
+Accès direct à l'app, en contournant le proxy (client $\rightarrow$ app:8000) &
+bloqué (paquet rejeté) \\
+Accès par IP sans nom d'hôte & refusé (444 / rien) \\
+Échec de connexion Keycloak $\rightarrow$ alerte Wazuh & règle 100201, agent
+\texttt{pfa-server}, \textasciitilde2 s après l'évènement \\
+\end{longtable}
+}
+
+Les preuves sont dans \texttt{results/\allowbreak{}evidence/\allowbreak{}sprint5/\allowbreak{}}.
+
+\section{Difficultés rencontrées}\label{difficultuxe9s-rencontruxe9es-1}
+
+\begin{itemize}
+\tightlist
+\item
+  oauth2-proxy demandait une portée \texttt{groups} que Keycloak ne
+  connaissait pas comme portée cliente ; la revendication est finalement
+  produite par un mapper de groupes attaché au client, et la portée
+  demandée réduite à \texttt{openid\ email\ profile}.
+\item
+  Le contournement du proxy côté cloud : une règle de groupe de sécurité
+  référençant le groupe de la passerelle laissait passer le trafic
+  \emph{relayé} par la passerelle (donc le site local) vers le port 8000
+  de l'app. Corrigé en n'autorisant que l'adresse hôte de la passerelle
+  (\texttt{10.20.1.10/\allowbreak{}32}), sur laquelle oauth2-proxy est masqueradé par
+  Docker, tandis que le trafic relayé conserve son adresse source réelle
+  \texttt{10.10.x} et reste rejeté.
+\end{itemize}
+
+\chapter{Segmentation et détection}\label{segmentation-et-duxe9tection}
+
+Le Sprint 6 réalise l'état APRÈS complet : le réseau passe d'une
+confiance implicite (tout circule à l'intérieur du périmètre) à une
+politique de \textbf{moindre privilège réseau} --- chaque flux doit être
+explicitement autorisé, tout le reste est refusé et journalisé ---
+doublée d'une \textbf{détection} des quatre attaques et d'une
+\textbf{réponse automatique} à la plus bruyante.
+
+\section{Matrice des flux}\label{matrice-des-flux}
+
+Le point de départ est l'inventaire de \textbf{tous} les flux légitimes
+: source, destination, port, raison. Il sert de spécification unique,
+appliquée à l'identique sur pfSense (local) et sur les \emph{security
+groups} AWS (cloud). La matrice complète est dans \texttt{docs/\allowbreak{}flows.md}
+; en résumé :
+
+{
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Source (zone)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Destination
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Port
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Raison
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+USERS & serveur RH/SSO & 443 & portail RH + Keycloak (via proxy) \\
+USERS & passerelle cloud & 443 & portail Finance (via proxy) \\
+USERS / SERVERS / ADMIN & pfSense & 53 & DNS \\
+SERVERS & Wazuh & 1514/1515 & agent Wazuh \\
+ADMIN & toutes zones & 22 & administration SSH \\
+ADMIN & serveur, passerelle & 443 & supervision, accès applicatif \\
+CLOUD (tunnel) & serveur RH/SSO & 443 & authentification du portail
+Finance \\
+cloud : passerelle & app privée & 8000 & proxy oauth2 $\rightarrow$ application \\
+\end{longtable}
+}
+
+Tout flux absent de cette liste est bloqué.
+
+\section{Segmentation locale
+(pfSense)}\label{segmentation-locale-pfsense}
+
+La règle d'or est appliquée dans le bon ordre : \textbf{on autorise
+d'abord l'accès d'administration, puis on bascule en refus par défaut}
+(l'ordre inverse coupe l'accès et verrouille l'administrateur hors de la
+machine). Pour chaque interface de zone, \texttt{configure.php} pose
+désormais, dans l'ordre :
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  le bloc de confinement (aucune autre zone privée ni Internet privé) ;
+\item
+  les flux explicitement autorisés de la matrice ;
+\item
+  un \textbf{refus explicite journalisé} (\texttt{block\ drop\ in\ log})
+  qui ferme la zone.
+\end{enumerate}
+
+Le SSH n'est plus accessible que depuis la \textbf{zone ADMIN}
+(interface \texttt{em3}) et depuis le poste d'administration via la
+redirection WAN ; aucune règle \texttt{pass} SSH n'existe sur USERS,
+SERVERS ou CLOUD. On compte 30 règles de refus journalisé actives.
+
+\section{Segmentation cloud (AWS security
+groups)}\label{segmentation-cloud-aws-security-groups}
+
+Les \emph{security groups} sont réduits à la même liste de flux
+(\texttt{terraform/\allowbreak{}site/\allowbreak{}security.tf}) :
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{passerelle} : entrée WireGuard (UDP 51820) et retour NAT du
+  sous-réseau privé ; sortie ouverte (rôle NAT) ;
+\item
+  \textbf{application privée} : port applicatif 8000 \textbf{uniquement}
+  depuis l'IP de la passerelle (le proxy oauth2, mascaradé sur l'hôte)
+  --- jamais directement depuis le site local ; SSH et ICMP uniquement
+  depuis la zone ADMIN et le tunnel. La règle PostgreSQL (5432) ouverte
+  de l'état AVANT a été \textbf{supprimée}.
+\end{itemize}
+
+Un détail critique : l'ENI de la passerelle doit avoir
+\texttt{source\_dest\_check\ =\ false}, sinon AWS rejette
+silencieusement tout le trafic relayé depuis le site local et le cloud
+devient injoignable.
+
+\section{Détection --- Suricata (IDS
+réseau)}\label{duxe9tection-suricata-ids-ruxe9seau}
+
+Suricata est déployé en \textbf{mode alerte} sur l'interface USERS
+(\texttt{em1}), d'où Kali attaque. La machine pfSense ne disposant que
+d'un vCPU et d'environ 1,4 Go de RAM, le paquet graphique avec le jeu
+complet ET Open serait trop lourd et fausserait la comparaison de
+performance APRÈS ; on utilise donc un \textbf{jeu de règles réduit}
+ciblant les quatre attaques du laboratoire (balayage TCP et ICMP,
+tentatives SSH répétées, connexion PostgreSQL). Empreinte mesurée :
+\textasciitilde77 Mo de RSS, \textbf{0 paquet perdu}. Les seuils
+(\texttt{threshold}) suppriment les alertes en rafale : lors d'un
+balayage, une alerte est levée puis 16 suivantes sont supprimées ---
+c'est le contrôle des faux positifs.
+
+Chaque alerte est expédiée au gestionnaire Wazuh (ligne syslog compacte)
+où elle devient une alerte corrélée, doublon réseau des règles pare-feu.
+
+\section{Détection --- règles Wazuh et réponse
+automatique}\label{duxe9tection-ruxe8gles-wazuh-et-ruxe9ponse-automatique}
+
+{
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Attaque
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Règle Wazuh
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Source de la détection
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+MITRE
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+A1 balayage & 100310 (pfSense), 100401 (Suricata) & blocages pare-feu /
+IDS & T1046 \\
+A2 force brute & 100201 $\rightarrow$ \textbf{100202} & journaux Keycloak & T1110 \\
+A3 latéralisation & 100320 (pfSense), 100403 (Suricata) & SSH refusé &
+T1021.004 \\
+A4 exfiltration & 100330 (pfSense), 100404 (Suricata) & accès port 5432
+refusé & T1048 \\
+\end{longtable}
+}
+
+La \textbf{réponse automatique} est exigée pour A2 uniquement : à partir
+de 5 échecs d'authentification Keycloak en 120 s depuis une même IP, la
+règle 100202 déclenche l'action \texttt{firewall-drop} sur l'hôte
+Keycloak (chaînes INPUT et FORWARD, afin de couper aussi le trafic vers
+les conteneurs), avec expiration automatique au bout de 600 s. Les
+règles A1/A3/A4 restent en simple alerte, pour ne pas bloquer un
+administrateur qui scanne légitimement.
+
+Le décodage de pfSense a demandé un décodeur personnalisé : les journaux
+\texttt{filterlog} arrivent en syslog \textbf{sans nom d'hôte}, ce qui
+met en défaut le décodeur natif et les fait absorber par le décodeur
+FreePBX intégré (exclu). Tout le pipeline (décodeurs, règles, réponse
+active, exclusions) est reproductible via
+\texttt{local/\allowbreak{}scripts/\allowbreak{}detection.sh}.
+
+\section{Tableau de bord Wazuh}\label{tableau-de-bord-wazuh}
+
+Un tableau de bord unique, \guillemotleft{} PFA --- Détection des attaques (A1--A4) \guillemotright{},
+regroupe quatre visualisations (règles d'attaque déclenchées, sources
+par adresse IP, techniques MITRE ATT\&CK, compteur de blocages
+automatiques). Il est livré sous forme d'objets importables
+(\texttt{local/\allowbreak{}wazuh/\allowbreak{}dashboard.ndjson}) et installé de façon
+reproductible par \texttt{local/\allowbreak{}scripts/\allowbreak{}dashboard.sh}.
+
+\section{Vérification}\label{vuxe9rification}
+
+{
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Critère
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Résultat
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Preuve
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Flux légitimes fonctionnels & RH 302, SSO 200, Finance 302, DNS OK &
+\texttt{segmentation.txt} \\
+Latéralisation refusée (Kali $\rightarrow$ :22, :5432) & bloquée &
+\texttt{segmentation.txt} \\
+Exfiltration cloud ($\rightarrow$ 10.20.2.10:5432) refusée & bloquée (serveur et
+Kali) & \texttt{aws-sg.txt} \\
+SSH limité à la zone ADMIN & oui & \texttt{segmentation.txt} \\
+A1 détecté (pfSense + Suricata) & 100310 + 100401 &
+\texttt{wazuh-attacks.txt}, \texttt{suricata-ids.txt} \\
+A2 force brute $\rightarrow$ blocage auto & 100202 $\rightarrow$ 651 (firewall-drop) &
+\texttt{wazuh-attacks.txt} \\
+A3, A4 détectés & 100320, 100330 & \texttt{wazuh-attacks.txt} \\
+Usage normal $\rightarrow$ aucun blocage & 120 requêtes légitimes, 0 blocage, 0 faux
+positif IDS & \texttt{soak-no-false-blocking.txt} \\
+\end{longtable}
+}
+
+Toutes les preuves sont dans \texttt{results/\allowbreak{}evidence/\allowbreak{}sprint6/\allowbreak{}}.
+
+\chapter{Résultats APRÈS, discussion et
+conclusion}\label{ruxe9sultats-apruxe8s-discussion-et-conclusion}
+
+Les attaques ont été relancées le 28 décembre 2026, dans les mêmes
+conditions qu'à l'état AVANT : 5 exécutions de chaque scénario depuis
+Kali (10.10.10.66), le site Cloud en service. Les données brutes sont
+dans \texttt{results/\allowbreak{}after.csv} et les preuves (sorties des outils,
+extraits Wazuh, règles de pare-feu, sans mot de passe ni clé) dans
+\texttt{results/\allowbreak{}evidence/\allowbreak{}sprint7/\allowbreak{}}. Les graphiques AVANT/APRÈS sont dans
+\texttt{results/\allowbreak{}evidence/\allowbreak{}sprint7/\allowbreak{}charts/\allowbreak{}}.
+
+\section{Performance}\label{performance-1}
+
+Mesures refaites le 28 décembre 2026 depuis le poste client, câble
+identique, processeur dans son état habituel : les deux séries sont
+déclarées \textbf{utilisables} par le contrôle de vitesse/charge (local
+et Cloud). Données dans \texttt{results/\allowbreak{}performance.csv}.
+
+\textbf{Fait marquant : à l'état APRÈS, la segmentation bloque les
+sondes réseau elles-mêmes.} Le \texttt{ping} (ICMP) et \texttt{iperf3}
+(port 5201) depuis la zone USERS vers les serveurs sont refusés par
+pfSense --- 100 \% de perte, aucun débit mesurable --- car seul le port
+443 (le portail SSO) est autorisé. Ne pas pouvoir mesurer la latence
+ICMP ni le débit est donc, en soi, une preuve de la micro-segmentation.
+La performance se mesure alors sur le seul chemin légitime : l'accès
+HTTPS au portail.
+
+{
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Mesure (chemin légitime)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Site local
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Site Cloud
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Échantillons/site
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Temps d'accès au portail (redirection 302 vers le SSO, HTTPS) & 35,0 ms
+(29,7 à 191,1) & 78,9 ms (78,4 à 93,7) & 10 \\
+État du processeur pendant la mesure & utilisable & utilisable & 277 \\
+\end{longtable}
+}
+
+\emph{Rappel AVANT (sondes différentes, pour ordre de grandeur) :
+latence ICMP 2,7 ms local / 67,2 ms Cloud ; affichage d'une page 48,5 ms
+local / 169,7 ms Cloud.}
+
+\textbf{Lecture.} Sur le chemin autorisé, le surcoût du Zero Trust est
+imperceptible en local (35 ms, du même ordre que l'affichage d'une page
+AVANT) et reste dominé par la distance Internet côté Cloud ($\approx$ 79 ms,
+proche de la latence Cloud AVANT). L'architecture durcie ne dégrade donc
+pas l'expérience de l'utilisateur légitime ; elle rend seulement le
+réseau opaque aux outils de reconnaissance.
+
+\begin{figure}
+\centering
+\pandocbounded{\includegraphics[width=0.82\linewidth]{../results/evidence/sprint7/charts/04-access-latency.png}}
+\caption{Temps d'accès au portail SSO (local et Cloud)}
+\end{figure}
+
+\section{Scénarios d'attaque, état
+APRÈS}\label{scuxe9narios-dattaque-uxe9tat-apruxe8s}
+
+\guillemotleft{} Détecté \guillemotright{} signifie que Wazuh a produit une alerte. Un temps \guillemotleft{}
+\textless1 s \guillemotright{} indique que la première alerte porte l'horodatage de la
+même seconde que le début de l'attaque (détection immédiate sur le rejet
+du pare-feu).
+
+\textbf{Site local}
+
+{
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Attaque
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Réussite
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Résultat
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Détection Wazuh
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+A1 balayage (zones serveurs et admin) & scan lancé 5/5 & \textbf{1 hôte,
+1 port} (le portail SSO en :443) --- contre 4 hôtes / 12 ports AVANT &
+\textbf{oui} --- alerte en $\leq$ 9 s (règle 100310 pare-feu + Suricata
+100401/100402, ATT\&CK T1046) \\
+A2 force brute SSH & \textbf{0/5} & \textbf{bloqué} : le flux USERS $\rightarrow$
+serveur:22 est refusé par pfSense & \textbf{oui} --- alerte \textless{}
+1 s sur le rejet \\
+A2 force brute formulaire & \textbf{0/5} & \textbf{bloqué} : USERS $\rightarrow$
+serveur:80 refusé ; le formulaire local a été remplacé par le SSO (:443)
+& \textbf{oui} --- alerte \textless{} 1 s sur le rejet \\
+\end{longtable}
+}
+
+\textbf{Site Cloud}
+
+{
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Attaque
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Réussite
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Résultat
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Détection Wazuh
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+A1 balayage (sous-réseaux de la VPC) & scan lancé 5/5 & \textbf{0 hôte,
+0 port} --- contre 2 hôtes / 4 ports AVANT & \textbf{oui} --- alerte en
+$\leq$ 9 s (100310 + Suricata, T1046) \\
+A2 force brute SSH ($\approx$ 5 essais/min) & \textbf{0/5} & \textbf{bloqué} :
+le security group n'autorise :22 que depuis la zone ADMIN et le tunnel &
+\textbf{oui} --- alerte \textless{} 1 s \\
+A2 force brute formulaire ($\approx$ 5 essais/min) & \textbf{0/5} &
+\textbf{bloqué} & \textbf{oui} --- alerte \textless{} 1 s \\
+A3 mouvement latéral (poste $\rightarrow$ serveur $\rightarrow$ base Cloud) & \textbf{0/5} --- 0
+machine atteinte sur 2 & \textbf{bloqué} dès le premier saut : USERS $\rightarrow$
+serveur:22 refusé, l'attaquant ne rebondit jamais & \textbf{oui} ---
+règle 100320 (ATT\&CK T1021.004) + Suricata 100403 \\
+A4 exfiltration de la base Cloud & \textbf{0/5} & \textbf{bloqué} : 0
+ligne, 0 octet ; la base (5432) est injoignable depuis un poste USERS &
+\textbf{oui} --- règle 100330 + Suricata 100404 (ATT\&CK T1048) \\
+\end{longtable}
+}
+
+Sur l'ensemble de la campagne, Wazuh a produit \textbf{2 924 alertes}
+attribuées à l'attaquant 10.10.10.66, réparties sur les règles
+personnalisées (100310 balayage, 100320 latéral, 100330 accès base
+Cloud), les règles Suricata (100401-100404) et la réponse automatique
+\texttt{firewall-drop} (règle 651), déclenchée sur la force brute. Le
+détail par règle et par IP est dans
+\texttt{results/\allowbreak{}evidence/\allowbreak{}sprint7/\allowbreak{}wazuh-detection-snapshot.txt}.
+
+\section{Comparaison AVANT / APRÈS}\label{comparaison-avant-apruxe8s}
+
+{
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+AVANT (confiance implicite)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+APRÈS (Zero Trust)
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Attaques de compromission réussies (A2, A3, A4) & 100 \% & \textbf{0
+\%} \\
+Surface vue au balayage (local) & 4 hôtes, 12 ports & 1 hôte, 1 port \\
+Surface vue au balayage (Cloud) & 2 hôtes, 4 ports & 0 hôte, 0 port \\
+Mouvement latéral & 2 machines atteintes & 0 \\
+Exfiltration & 200 lignes + empreintes, 7,3 Ko & 0 \\
+Attaques détectées & 2 sur 5 (force brute SSH, latéral) & \textbf{5 sur
+5} \\
+Délai de détection & 2 à 8 s (quand détecté) & \textless{} 1 s à 9 s \\
+\end{longtable}
+}
+
+\begin{figure}
+\centering
+\pandocbounded{\includegraphics[width=0.82\linewidth]{../results/evidence/sprint7/charts/01-attacks-succeeded.png}}
+\caption{Attaques de compromission réussies : AVANT vs APRÈS}
+\end{figure}
+
+\begin{figure}
+\centering
+\pandocbounded{\includegraphics[width=0.82\linewidth]{../results/evidence/sprint7/charts/01b-recon-exposure.png}}
+\caption{Surface exposée au balayage : AVANT vs APRÈS}
+\end{figure}
+
+\begin{figure}
+\centering
+\pandocbounded{\includegraphics[width=0.82\linewidth]{../results/evidence/sprint7/charts/02-attacks-detected.png}}
+\caption{Attaques détectées : AVANT vs APRÈS}
+\end{figure}
+
+\begin{figure}
+\centering
+\pandocbounded{\includegraphics[width=0.82\linewidth]{../results/evidence/sprint7/charts/03-detection-time.png}}
+\caption{Temps de détection : AVANT vs APRÈS}
+\end{figure}
+
+\textbf{Ce que l'état APRÈS montre.} Depuis le même poste compromis,
+l'attaquant ne balaie plus que le seul service légitimement exposé (le
+portail SSO), ne devine plus aucun mot de passe (les formulaires locaux
+ont disparu au profit du SSO avec MFA, et SSH n'est plus joignable), ne
+rebondit plus vers le Cloud, et n'exfiltre rien. Surtout, \textbf{chaque
+tentative est désormais signalée en quelques secondes}, là où l'état
+AVANT laissait passer le balayage, la force brute applicative et
+l'exfiltration sans aucune alerte. La segmentation (pfSense + security
+groups AWS) fournit le blocage ; Suricata et les règles Wazuh
+fournissent la détection ; la réponse automatique \texttt{firewall-drop}
+ajoute le bannissement de l'IP sur la force brute.
+
+\section{Ce qui passe encore, et
+pourquoi}\label{ce-qui-passe-encore-et-pourquoi}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Le portail SSO reste visible au balayage local (1 port).}
+  C'est voulu : c'est l'unique point d'entrée, et il est maintenant
+  protégé par l'authentification et le MFA (Keycloak). Réduire
+  l'exposition ne veut pas dire supprimer le service.
+\item
+  \textbf{La détection des attaques dirigées vers le Cloud vient de
+  pfSense, pas d'AWS.} Les security groups rejettent silencieusement les
+  paquets ; ils ne journalisent rien vers Wazuh. Les attaques A3/A4 sont
+  détectées parce que leur trafic traverse d'abord pfSense (règles
+  100320/100330). Une amélioration possible : activer les \emph{VPC Flow
+  Logs} et les envoyer à Wazuh pour détecter aussi au bord du Cloud.
+\item
+  \textbf{Un poste pleinement légitime resterait autorisé sur ce à quoi
+  il a droit.} Le Zero Trust limite la portée d'une compromission
+  (micro-segmentation, moindre privilège, MFA), il ne rend pas un accès
+  autorisé interdit. Le MFA et la protection anti-force-brute de
+  Keycloak, plus les rôles
+  \texttt{employee}/\texttt{finance}/\texttt{admin}, bornent ce qu'un
+  compte volé peut atteindre.
+\end{itemize}
+
+\section{Limites et précautions}\label{limites-et-pruxe9cautions}
+
+\begin{itemize}
+\tightlist
+\item
+  La force brute contre le Cloud a été volontairement limitée à quelques
+  essais par minute (politique d'AWS). Un délai de détection noté \guillemotleft{} 0 s
+  \guillemotright{} signifie \guillemotleft{} première alerte dans la même seconde \guillemotright{}, pas un temps nul
+  réel.
+\item
+  La performance applicative APRÈS est mesurée sur le chemin SSO
+  (HTTPS), différent de la sonde AVANT (HTTP direct, aujourd'hui
+  bloquée) : seuls la latence réseau et le débit sont strictement
+  comparables ; le temps d'accès applicatif est présenté comme le coût
+  d'accès du Zero Trust, pas comme la même sonde.
+\item
+  L'outil de mesure de détection ignore sa propre empreinte (requêtes
+  \texttt{sudo} vers Wazuh), biais identifié et corrigé à l'état AVANT.
+\end{itemize}
