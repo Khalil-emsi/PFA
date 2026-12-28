@@ -6,17 +6,18 @@ p.theme = { headFontFace: "Cambria", bodyFontFace: "Calibri" };
 p.author = "PFA"; p.company = "PFA";
 
 // palette
-const NAVY="0E2A3B", NAVY2="14364A", TEAL="1C7293", GREEN="27AE60", RED="C0392B",
+const NAVY="1A2A52", NAVY2="26305C", MAROON="7A1C2B", TEAL="1C7293", GREEN="27AE60", RED="C0392B",
       AMBER="E08E0B", ICE="EAF1F5", WHITE="FFFFFF", GREY="5A6B74", TEXT="1A2A33", MUTE="6B7C85";
 const HEAD="Cambria", BODY="Calibri";
 const CH="X:/PFA/results/evidence/sprint7/charts/";
+const EMSI_LOGO="X:/PFA/docs/assets/emsi.png", HON_LOGO="X:/PFA/docs/assets/honoris.png";
 
 // ---- layouts ----
-p.defineSlideMaster({ title:"TITLE", background:{ color:NAVY } });
+p.defineSlideMaster({ title:"COVER", background:{ color:WHITE } });
 p.defineSlideMaster({ title:"CONTENT", background:{ color:WHITE }, objects:[
   { placeholder:{ options:{ name:"title", type:"title", x:0.6, y:0.42, w:12.1, h:0.95,
       fontFace:HEAD, fontSize:30, bold:true, color:NAVY, align:"left", valign:"middle" }, text:" " } },
-  { text:{ text:"Zero Trust — Réseau hybride · PFA", options:{ x:0.6, y:7.02, w:9, h:0.35,
+  { text:{ text:"Architecture réseau hybride Zero Trust  ·  EMSI — PFA 2026-2027", options:{ x:0.6, y:7.02, w:10.5, h:0.35,
       fontFace:BODY, fontSize:9, color:MUTE, align:"left", isTextBox:true, margin:0 } } },
 ], slideNumber:{ x:12.6, y:7.02, w:0.6, h:0.35, fontFace:BODY, fontSize:9, color:MUTE, align:"right" }});
 p.defineSlideMaster({ title:"DARK", background:{ color:NAVY }, objects:[
@@ -30,20 +31,30 @@ function bullets(items, o){ return items.map((t,i)=>({ text:t, options:{ bullet:
 // chips / cards
 function chip(s,x,y,w,txt,fill,tc){ s.addText(txt,tb({x,y,w,h:0.34,fontSize:11,bold:true,color:tc||WHITE,align:"center",valign:"middle",fill:{color:fill},rectRadius:0.06,shape:p.ShapeType.roundRect})); }
 
-// =================== S1 TITLE ===================
-let s = p.addSlide({ masterName:"TITLE" });
-s.addText("ZERO TRUST", tb({ x:0.8, y:1.5, w:11.7, h:0.5, fontSize:16, bold:true, color:TEAL, charSpacing:6 }));
+// =================== S1 COVER (EMSI house style) ===================
+let s = p.addSlide({ masterName:"COVER" });
+s.addImage({ path:EMSI_LOGO, x:0.7, y:0.55, w:2.5, h:0.543 });
+s.addImage({ path:HON_LOGO, x:10.93, y:0.49, w:1.7, h:0.66 });
+s.addText("SOUTENANCE DE PROJET DE FIN D'ANNÉE",
+  tb({ x:0.8, y:1.98, w:11.73, h:0.4, fontSize:15, bold:true, color:MAROON, align:"center", charSpacing:2 }));
+s.addText("Cycle Ingénieur — 5ème année · Cybersécurité et Infrastructures Réseaux (5CIR)",
+  tb({ x:0.8, y:2.44, w:11.73, h:0.4, fontSize:13, color:GREY, align:"center" }));
+// boxed title (mirrors the rapport cover)
+s.addShape(p.ShapeType.roundRect, { x:1.4, y:3.0, w:10.53, h:1.45, fill:{ color:WHITE }, line:{ color:NAVY, width:2 }, rectRadius:0.06 });
 s.addText("Architecture réseau hybride sécurisée\nselon le modèle Zero Trust",
-  tb({ x:0.8, y:2.0, w:11.7, h:1.9, fontFace:HEAD, fontSize:40, bold:true, color:WHITE, lineSpacingMultiple:1.0 }));
-s.addText("Projet de Fin d'Année — La sécurité des architectures réseaux avancées et du Cloud",
-  tb({ x:0.8, y:4.05, w:11.7, h:0.5, fontSize:16, color:"CFE0E8" }));
-s.addText([
-  { text:"Site local pfSense  ·  Cloud AWS  ·  Tunnel WireGuard  ·  Keycloak SSO/MFA  ·  Suricata + Wazuh", options:{} },
-], tb({ x:0.8, y:5.3, w:11.7, h:0.4, fontSize:12, color:"9FB3BD" }));
-s.addText("Walid Benhachimi  ·  Khalil Aaraba   —   Encadrante : Mme Loubna Chaibi",
-  tb({ x:0.8, y:6.4, w:11.7, h:0.4, fontSize:13, italic:true, color:"7E97A3" }));
-s.addText("EMSI — École Marocaine des Sciences de l'Ingénieur  ·  Honoris United Universities  ·  2025–2026",
-  tb({ x:0.8, y:6.85, w:11.7, h:0.4, fontSize:11, color:"7E97A3" }));
+  tb({ x:1.6, y:3.0, w:10.13, h:1.45, fontFace:HEAD, fontSize:30, bold:true, color:NAVY, align:"center", valign:"middle", lineSpacingMultiple:1.0 }));
+s.addText("La sécurité des architectures réseaux avancées et du Cloud",
+  tb({ x:0.8, y:4.6, w:11.73, h:0.4, fontSize:14, italic:true, color:GREY, align:"center" }));
+s.addText("Site local pfSense  ·  Cloud AWS  ·  Tunnel WireGuard  ·  Keycloak SSO/MFA  ·  Suricata + Wazuh",
+  tb({ x:0.8, y:5.12, w:11.73, h:0.35, fontSize:11, color:MUTE, align:"center" }));
+s.addText("Réalisé par", tb({ x:2.2, y:5.68, w:4.3, h:0.32, align:"center", bold:true, color:MAROON, fontSize:12 }));
+s.addText("Walid Benhachimi\nKhalil Aaraba", tb({ x:2.2, y:6.02, w:4.3, h:0.7, align:"center", valign:"top", color:TEXT, fontSize:14, lineSpacingMultiple:1.1 }));
+s.addText("Encadré par", tb({ x:6.83, y:5.68, w:4.3, h:0.32, align:"center", bold:true, color:MAROON, fontSize:12 }));
+s.addText("Mme Loubna Chaibi", tb({ x:6.83, y:6.02, w:4.3, h:0.7, align:"center", valign:"top", color:TEXT, fontSize:14 }));
+s.addText("EMSI — École Marocaine des Sciences de l'Ingénieur  ·  Honoris United Universities",
+  tb({ x:0.8, y:6.82, w:11.73, h:0.32, fontSize:11, color:MUTE, align:"center" }));
+s.addText("Année universitaire 2026 – 2027",
+  tb({ x:0.8, y:7.12, w:11.73, h:0.3, fontSize:11, bold:true, color:NAVY, align:"center" }));
 s.addNotes("Bonjour. Nous présentons notre PFA : une architecture réseau hybride sécurisée selon le modèle Zero Trust, mesurée avant et après contre quatre attaques.");
 
 // =================== S2 Contexte ===================
@@ -211,7 +222,7 @@ const stat=[["100 % → 0 %","attaques de compromission réussies",RED,GREEN],
  ["35 / 79 ms","coût d'accès légitime (local / Cloud)",TEAL,TEAL]];
 stat.forEach((st,i)=>{
   const x=0.6+i*4.07;
-  s.addShape(p.ShapeType.roundRect,{x,y:2.6,w:3.85,h:2.3,fill:{color:NAVY2},line:{color:"24506A"},rectRadius:0.1});
+  s.addShape(p.ShapeType.roundRect,{x,y:2.6,w:3.85,h:2.3,fill:{color:NAVY2},line:{color:"3C4A80"},rectRadius:0.1});
   s.addText(st[0],tb({x:x+0.1,y:2.85,w:3.65,h:1.0,fontFace:HEAD,fontSize:30,bold:true,color:st[3],align:"center"}));
   s.addText(st[1],tb({x:x+0.25,y:3.9,w:3.35,h:0.85,fontSize:13,color:"CFE0E8",align:"center"}));
 });
