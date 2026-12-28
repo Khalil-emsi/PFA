@@ -40,9 +40,11 @@ s.addText("Projet de Fin d'Année — La sécurité des architectures réseaux a
 s.addText([
   { text:"Site local pfSense  ·  Cloud AWS  ·  Tunnel WireGuard  ·  Keycloak SSO/MFA  ·  Suricata + Wazuh", options:{} },
 ], tb({ x:0.8, y:5.3, w:11.7, h:0.4, fontSize:12, color:"9FB3BD" }));
-s.addText("[Nom de l'étudiant]   ·   [Établissement]   ·   2026",
-  tb({ x:0.8, y:6.5, w:11.7, h:0.4, fontSize:12, italic:true, color:"7E97A3" }));
-s.addNotes("Bonjour. Je présente mon PFA : une architecture réseau hybride sécurisée selon le modèle Zero Trust, mesurée avant et après contre quatre attaques.");
+s.addText("Walid Benhachimi  ·  Khalil Aaraba   —   Encadrante : Mme Loubna Chaibi",
+  tb({ x:0.8, y:6.4, w:11.7, h:0.4, fontSize:13, italic:true, color:"7E97A3" }));
+s.addText("EMSI — École Marocaine des Sciences de l'Ingénieur  ·  Honoris United Universities  ·  2025–2026",
+  tb({ x:0.8, y:6.85, w:11.7, h:0.4, fontSize:11, color:"7E97A3" }));
+s.addNotes("Bonjour. Nous présentons notre PFA : une architecture réseau hybride sécurisée selon le modèle Zero Trust, mesurée avant et après contre quatre attaques.");
 
 // =================== S2 Contexte ===================
 s = p.addSlide({ masterName:"CONTENT" });
