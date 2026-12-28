@@ -133,7 +133,7 @@ Seven sprints. One week each is a placeholder until the deadline is known. A spr
 - [x] Repeat the performance measurements under the same conditions (segmentation blocks ICMP/iperf3 by design; legit HTTPS access path measured instead — see rapport §13.1)
 - [x] Produce the comparison charts: attacks blocked, detection time, performance cost (`results/evidence/sprint7/charts/`)
 - [x] Analyse what still gets through, and why (rapport §13.4)
-- [ ] Finish the report and slides (report §13 done; slides still to build)
+- [x] Finish the report and slides (report §13 done; slides in `docs/soutenance.pptx` — needs a visual check in PowerPoint)
 - [ ] Record a video of the demo as a backup, then rehearse
 - [ ] After the defence, destroy the AWS resources
 
