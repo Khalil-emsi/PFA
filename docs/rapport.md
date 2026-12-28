@@ -494,4 +494,75 @@ Toutes les preuves sont dans [`results/evidence/sprint6/`](../results/evidence/s
 
 ## 13. Résultats APRÈS, discussion et conclusion
 
-*À compléter pendant le Sprint 7.*
+Les attaques ont été relancées le 28 décembre 2026, dans les mêmes conditions qu'à l'état AVANT : 5 exécutions de chaque scénario depuis Kali (10.10.10.66), le site Cloud en service. Les données brutes sont dans [`results/after.csv`](../results/after.csv) et les preuves (sorties des outils, extraits Wazuh, règles de pare-feu, sans mot de passe ni clé) dans [`results/evidence/sprint7/`](../results/evidence/sprint7/). Les graphiques AVANT/APRÈS sont dans [`results/evidence/sprint7/charts/`](../results/evidence/sprint7/charts/).
+
+### 13.1. Performance
+
+Mesures refaites le 28 décembre 2026 depuis le poste client, câble identique, processeur dans son état habituel : les deux séries sont déclarées **utilisables** par le contrôle de vitesse/charge (local et Cloud). Données dans [`results/performance.csv`](../results/performance.csv).
+
+**Fait marquant : à l'état APRÈS, la segmentation bloque les sondes réseau elles-mêmes.** Le `ping` (ICMP) et `iperf3` (port 5201) depuis la zone USERS vers les serveurs sont refusés par pfSense — 100 % de perte, aucun débit mesurable — car seul le port 443 (le portail SSO) est autorisé. Ne pas pouvoir mesurer la latence ICMP ni le débit est donc, en soi, une preuve de la micro-segmentation. La performance se mesure alors sur le seul chemin légitime : l'accès HTTPS au portail.
+
+| Mesure (chemin légitime) | Site local | Site Cloud | Échantillons/site |
+|---|---|---|---|
+| Temps d'accès au portail (redirection 302 vers le SSO, HTTPS) | 35,0 ms (29,7 à 191,1) | 78,9 ms (78,4 à 93,7) | 10 |
+| État du processeur pendant la mesure | utilisable | utilisable | 277 |
+
+*Rappel AVANT (sondes différentes, pour ordre de grandeur) : latence ICMP 2,7 ms local / 67,2 ms Cloud ; affichage d'une page 48,5 ms local / 169,7 ms Cloud.*
+
+**Lecture.** Sur le chemin autorisé, le surcoût du Zero Trust est imperceptible en local (35 ms, du même ordre que l'affichage d'une page AVANT) et reste dominé par la distance Internet côté Cloud (≈ 79 ms, proche de la latence Cloud AVANT). L'architecture durcie ne dégrade donc pas l'expérience de l'utilisateur légitime ; elle rend seulement le réseau opaque aux outils de reconnaissance. Graphique : `04-access-latency.png`.
+
+### 13.2. Scénarios d'attaque, état APRÈS
+
+« Détecté » signifie que Wazuh a produit une alerte. Un temps « <1 s » indique que la première alerte porte l'horodatage de la même seconde que le début de l'attaque (détection immédiate sur le rejet du pare-feu).
+
+**Site local**
+
+| Attaque | Réussite | Résultat | Détection Wazuh |
+|---|---|---|---|
+| A1 balayage (zones serveurs et admin) | scan lancé 5/5 | **1 hôte, 1 port** (le portail SSO en :443) — contre 4 hôtes / 12 ports AVANT | **oui** — alerte en ≤ 9 s (règle 100310 pare-feu + Suricata 100401/100402, ATT&CK T1046) |
+| A2 force brute SSH | **0/5** | **bloqué** : le flux USERS → serveur:22 est refusé par pfSense | **oui** — alerte < 1 s sur le rejet |
+| A2 force brute formulaire | **0/5** | **bloqué** : USERS → serveur:80 refusé ; le formulaire local a été remplacé par le SSO (:443) | **oui** — alerte < 1 s sur le rejet |
+
+**Site Cloud**
+
+| Attaque | Réussite | Résultat | Détection Wazuh |
+|---|---|---|---|
+| A1 balayage (sous-réseaux de la VPC) | scan lancé 5/5 | **0 hôte, 0 port** — contre 2 hôtes / 4 ports AVANT | **oui** — alerte en ≤ 9 s (100310 + Suricata, T1046) |
+| A2 force brute SSH (≈ 5 essais/min) | **0/5** | **bloqué** : le security group n'autorise :22 que depuis la zone ADMIN et le tunnel | **oui** — alerte < 1 s |
+| A2 force brute formulaire (≈ 5 essais/min) | **0/5** | **bloqué** | **oui** — alerte < 1 s |
+| A3 mouvement latéral (poste → serveur → base Cloud) | **0/5** — 0 machine atteinte sur 2 | **bloqué** dès le premier saut : USERS → serveur:22 refusé, l'attaquant ne rebondit jamais | **oui** — règle 100320 (ATT&CK T1021.004) + Suricata 100403 |
+| A4 exfiltration de la base Cloud | **0/5** | **bloqué** : 0 ligne, 0 octet ; la base (5432) est injoignable depuis un poste USERS | **oui** — règle 100330 + Suricata 100404 (ATT&CK T1048) |
+
+Sur l'ensemble de la campagne, Wazuh a produit **2 924 alertes** attribuées à l'attaquant 10.10.10.66, réparties sur les règles personnalisées (100310 balayage, 100320 latéral, 100330 accès base Cloud), les règles Suricata (100401-100404) et la réponse automatique `firewall-drop` (règle 651), déclenchée sur la force brute. Le détail par règle et par IP est dans [`results/evidence/sprint7/wazuh-detection-snapshot.txt`](../results/evidence/sprint7/wazuh-detection-snapshot.txt).
+
+### 13.3. Comparaison AVANT / APRÈS
+
+| | AVANT (confiance implicite) | APRÈS (Zero Trust) |
+|---|---|---|
+| Attaques de compromission réussies (A2, A3, A4) | 100 % | **0 %** |
+| Surface vue au balayage (local) | 4 hôtes, 12 ports | 1 hôte, 1 port |
+| Surface vue au balayage (Cloud) | 2 hôtes, 4 ports | 0 hôte, 0 port |
+| Mouvement latéral | 2 machines atteintes | 0 |
+| Exfiltration | 200 lignes + empreintes, 7,3 Ko | 0 |
+| Attaques détectées | 2 sur 5 (force brute SSH, latéral) | **5 sur 5** |
+| Délai de détection | 2 à 8 s (quand détecté) | < 1 s à 9 s |
+
+Graphiques : `01-attacks-succeeded.png` (compromission 100 % → 0 %), `01b-recon-exposure.png` (surface exposée), `02-attacks-detected.png` (détection 2/5 → 5/5), `03-detection-time.png`.
+
+**Ce que l'état APRÈS montre.** Depuis le même poste compromis, l'attaquant ne balaie plus que le seul service légitimement exposé (le portail SSO), ne devine plus aucun mot de passe (les formulaires locaux ont disparu au profit du SSO avec MFA, et SSH n'est plus joignable), ne rebondit plus vers le Cloud, et n'exfiltre rien. Surtout, **chaque tentative est désormais signalée en quelques secondes**, là où l'état AVANT laissait passer le balayage, la force brute applicative et l'exfiltration sans aucune alerte. La segmentation (pfSense + security groups AWS) fournit le blocage ; Suricata et les règles Wazuh fournissent la détection ; la réponse automatique `firewall-drop` ajoute le bannissement de l'IP sur la force brute.
+
+### 13.4. Ce qui passe encore, et pourquoi
+
+- **Le portail SSO reste visible au balayage local (1 port).** C'est voulu : c'est l'unique point d'entrée, et il est maintenant protégé par l'authentification et le MFA (Keycloak). Réduire l'exposition ne veut pas dire supprimer le service.
+- **La détection des attaques dirigées vers le Cloud vient de pfSense, pas d'AWS.** Les security groups rejettent silencieusement les paquets ; ils ne journalisent rien vers Wazuh. Les attaques A3/A4 sont détectées parce que leur trafic traverse d'abord pfSense (règles 100320/100330). Une amélioration possible : activer les *VPC Flow Logs* et les envoyer à Wazuh pour détecter aussi au bord du Cloud.
+- **Un poste pleinement légitime resterait autorisé sur ce à quoi il a droit.** Le Zero Trust limite la portée d'une compromission (micro-segmentation, moindre privilège, MFA), il ne rend pas un accès autorisé interdit. Le MFA et la protection anti-force-brute de Keycloak, plus les rôles `employee`/`finance`/`admin`, bornent ce qu'un compte volé peut atteindre.
+
+### 13.5. Limites et précautions
+
+- La force brute contre le Cloud a été volontairement limitée à quelques essais par minute (politique d'AWS). Un délai de détection noté « 0 s » signifie « première alerte dans la même seconde », pas un temps nul réel.
+- La performance applicative APRÈS est mesurée sur le chemin SSO (HTTPS), différent de la sonde AVANT (HTTP direct, aujourd'hui bloquée) : seuls la latence réseau et le débit sont strictement comparables ; le temps d'accès applicatif est présenté comme le coût d'accès du Zero Trust, pas comme la même sonde.
+- L'outil de mesure de détection ignore sa propre empreinte (requêtes `sudo` vers Wazuh), biais identifié et corrigé à l'état AVANT.
+
+### 13.6. Conclusion
+
+Sur les deux sites, le passage à une architecture Zero Trust a transformé chaque attaque d'« elle réussit et passe le plus souvent inaperçue » en « elle est bloquée et détectée en quelques secondes » : 0 % de compromission contre 100 %, et 5 attaques détectées sur 5 contre 2 sur 5. Le coût de performance est négligeable sur le chemin légitime (35 ms en local, ≈ 79 ms vers le Cloud, dominé par la distance Internet), la segmentation bloquant jusqu'aux sondes réseau employées pour la mesure. L'hypothèse du projet — une architecture réseau et Cloud conçue selon le Zero Trust réduit nettement la surface d'attaque et la portée d'une compromission, au prix d'un surcoût mesuré et acceptable — est vérifiée par la mesure.
