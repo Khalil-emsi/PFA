@@ -1,0 +1,13 @@
+### A1 scan x5
+local,A1,1,yes,1,1,yes,9,collected=2290
+local,A1,2,yes,1,1,yes,0,collected=766
+local,A1,3,yes,1,1,yes,0,collected=1691
+local,A1,4,yes,1,1,yes,0,collected=2086
+local,A1,5,yes,1,1,yes,0,collected=1482
+### A2-ssh x5
+local,A2-ssh,1,no,10.10.20.10,10,yes,0,collected=109
+local,A2-ssh,2,no,10.10.20.10,10,yes,0,collected=103
+local,A2-ssh,3,no,10.10.20.10,10,yes,0,collected=103
+local,A2-ssh,4,no,10.10.20.10,10,yes,0,collected=96
+local,A2-ssh,5,no,10.10.20.10,10,yes,0,collected=97
+### A2-app x5
